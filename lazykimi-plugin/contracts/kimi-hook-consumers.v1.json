@@ -9,7 +9,7 @@
     "timeout_seconds": 5,
     "exit_codes": { "accepted": 0, "rejected": 2, "internal_error": 70 },
     "fail_open_on_internal_errors": true,
-    "stdout_contract": "strict JSON {\"additionalContext\": ...} or nothing; diagnostics to stderr",
+    "stdout_contract": "strict JSON {\"hookSpecificOutput\": {\"additionalContext\": ...}} or nothing; diagnostics to stderr",
     "active_statuses": ["active", "paused", "created", "planning", "executing", "blocked", "verifying", "reviewing"],
     "registration_routes": {
       "kimi-plugin-manifest": "all 19 events inline in kimi.plugin.json",

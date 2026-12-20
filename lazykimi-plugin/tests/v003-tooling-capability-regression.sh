@@ -27,8 +27,7 @@ HOME="$TMP" node "${DIST_INDEX}" init --target "$TMP" >"$TMP/init.out" 2>&1 \
 cd "$TMP"
 
 # 1. enable an optional capability
-ENABLE_OUT="$(mktemp)"
-trap 'rm -f "$ENABLE_OUT"' EXIT
+ENABLE_OUT="$TMP/enable.out"
 
 node "${DIST_INDEX}" tooling enable lsp >"$ENABLE_OUT" 2>&1 \
   || { cat "$ENABLE_OUT" >&2; fail "tooling enable lsp exited non-zero"; }
@@ -39,8 +38,7 @@ if ! grep -q 'lazykimi-lsp' "$TMP/.kimi-code/mcp.json"; then
 fi
 
 # 2. list shows the capability as enabled
-LIST_OUT="$(mktemp)"
-trap 'rm -f "$ENABLE_OUT" "$LIST_OUT"' EXIT
+LIST_OUT="$TMP/list.out"
 
 node "${DIST_INDEX}" tooling list >"$LIST_OUT" 2>&1 \
   || { cat "$LIST_OUT" >&2; fail "tooling list exited non-zero"; }
@@ -51,8 +49,7 @@ if ! grep -qE '^lsp: enabled$' "$LIST_OUT"; then
 fi
 
 # 3. disable removes the capability
-DISABLE_OUT="$(mktemp)"
-trap 'rm -f "$ENABLE_OUT" "$LIST_OUT" "$DISABLE_OUT"' EXIT
+DISABLE_OUT="$TMP/disable.out"
 
 node "${DIST_INDEX}" tooling disable lsp >"$DISABLE_OUT" 2>&1 \
   || { cat "$DISABLE_OUT" >&2; fail "tooling disable lsp exited non-zero"; }
@@ -63,8 +60,7 @@ if grep -q 'lazykimi-lsp' "$TMP/.kimi-code/mcp.json"; then
 fi
 
 # 4. list shows the capability as disabled
-LIST2_OUT="$(mktemp)"
-trap 'rm -f "$ENABLE_OUT" "$LIST_OUT" "$DISABLE_OUT" "$LIST2_OUT"' EXIT
+LIST2_OUT="$TMP/list2.out"
 
 node "${DIST_INDEX}" tooling list >"$LIST2_OUT" 2>&1 \
   || { cat "$LIST2_OUT" >&2; fail "tooling list (second) exited non-zero"; }
@@ -75,10 +71,23 @@ if ! grep -qE '^lsp: disabled$' "$LIST2_OUT"; then
 fi
 
 # 5. enable with an invalid capability is rejected
-INVALID_OUT="$(mktemp)"
-trap 'rm -f "$ENABLE_OUT" "$LIST_OUT" "$DISABLE_OUT" "$LIST2_OUT" "$INVALID_OUT"' EXIT
+INVALID_OUT="$TMP/invalid.out"
 
 node "${DIST_INDEX}" tooling enable not_a_capability >"$INVALID_OUT" 2>&1 \
   && { cat "$INVALID_OUT" >&2; fail "tooling enable invalid capability should fail"; }
+
+# The compiled policy command must tolerate an existing TRAE policy without
+# importing its provider settings or creating a Kimi policy on a status read.
+test_config="$TMP/policy-fixture"
+mkdir -p "$test_config/lazyseries"
+legacy_policy="$test_config/lazyseries/config.yaml"
+printf '%s\n' '{"selection":{},"priority":[],"endpoints":{},"credential_refs":{"context7":"env:SYNTHETIC_TRAE_ONLY"}}' > "$legacy_policy"
+chmod 600 "$legacy_policy"
+cp "$legacy_policy" "$TMP/legacy-policy.before"
+env -u CONTEXT7_API_KEY XDG_CONFIG_HOME="$test_config" node "$DIST_INDEX" tooling policy > "$TMP/policy.out"
+node -e 'const assert = require("node:assert/strict"); const fs = require("node:fs"); const report = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); assert.equal(report.providers.context7.credential_ref, null); assert.equal(report.providers.context7.reachability, "not_contacted");' "$TMP/policy.out"
+cmp -s "$legacy_policy" "$TMP/legacy-policy.before" || fail 'policy changed the existing TRAE configuration'
+[ ! -e "$test_config/lazyseries/provider-policy.lazykimi.v1.json" ] || fail 'policy status created a file'
+echo "PASS: compiled policy command preserves existing TRAE settings"
 
 echo "PASS: v003 tooling capability regression"

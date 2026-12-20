@@ -143,87 +143,12 @@ If you cannot achieve a complete Tier 2 capture **or** two independent non-Tier-
 
 ---
 
-## Independent Verifier pattern (for non-debug tasks)
+## Independent artifact review
 
-The skill's main Verifier Triple (`04-verifier-triple.md`) is for **stuck debugging** — 2 failed rounds, mental box, three orthogonal framings to break out.
-
-For tasks where the deliverable is an **artifact, not a bug fix** (reverse engineering, extraction, audit, compliance documentation), use a different pattern: **single verifier, late, skeptical, with the deliverable in hand**.
-
-### When to invoke
-
-- Right before declaring an extraction/audit task "done"
-- After every significant revision of the deliverable (not after every small edit)
-- Maximum 3-4 iterations before escalating to user
-
-### Pattern
-
-```
-task(subagent_type="verifier", load_skills=[], run_in_background=false,
-     prompt="""
-SKEPTICAL FINAL VERIFICATION — be critical, look for reasons the task is incomplete or wrong.
-
-## Original task
-<verbatim user request>
-
-## What I produced
-<list of artifacts with paths and brief descriptions>
-
-## Specific claims to verify
-<bullet list of every concrete claim in the deliverable>
-
-## Where to look
-<paths the verifier should Read / Bash to verify>
-
-## Your job
-1. Read the deliverables.
-2. Spot-check each claim against the source/evidence the deliverable cites.
-3. Identify any unsubstantiated claims, missing pieces, or factual errors.
-4. End with PASS / FAIL / PARTIAL with specific gaps.
-Be skeptical. Don't rubber-stamp.
-""")
-```
-
-### Why this differs from the Verifier Triple
-
-| | Verifier Triple (debug) | Independent Verifier (artifact) |
-|---|---|---|
-| Trigger | 2 failed hypothesis rounds | About to declare "done" |
-| Count | 3 in parallel, orthogonal framings | 1 sequential, focused review |
-| Goal | Break out of mental box | Catch unsubstantiated claims |
-| Tone of prompt | Brainstorm wide alternatives | Skeptical audit |
-| Iteration | Reset hypothesis set after | Fix gaps, re-invoke until PASS |
-
-### Don't conflate them
-
-If you're stuck debugging, do the Triple. If you have a deliverable and need it audited, do the Independent Verifier. Doing the Triple on a finished extraction will return three diverging "what if you tried…" tangents that are not what you need. Doing the Independent Verifier on a stuck debugging session will return a polite "the evidence is incomplete" that you already knew.
-
----
-
-## Common partial-evidence anti-patterns
-
-| Anti-pattern | Why it fails | Replacement |
-|---|---|---|
-| "It looks right in the code, so it works" | Tier 6 alone, unverified | Add at least one Tier 1-3 signal |
-| "I ran it once, didn't error, so it's correct" | Absence of error ≠ presence of correctness | Capture the actual output and verify content |
-| "The mock returns the value I wrote, so the code is fine" | Tautology — mock loops back your assumption | Use Tier 2 (proxy) instead, or cross-check with Tier 3 |
-| "The vendor's dashboard shows my call worked" | Dashboard often only shows status code, not behavior | Combine with Tier 1 if available |
-| "I'll trust the most-recent stack overflow answer" | Code from a different version / context | Verify against the actual binary you have |
-
----
-
-## Cleanup additions for partial-evidence work
-
-```bash
-# Proxy artifacts
-pkill -f mitmproxy 2>/dev/null
-rm -f ~/.mitmproxy/cache_* 2>/dev/null
-
-# Debug log files
-rm -f /tmp/trace.log /tmp/*-debug-trace.log
-
-# DYLD_INSERT / LD_PRELOAD shim libraries
-rm -f /tmp/*.dylib /tmp/*.so
-
-# Verify env vars set in your shell are not persisted
-unset HTTPS_PROXY APP_DEBUG APP_LOG_LEVEL APP_LOG_FILE 2>/dev/null
-```
+When the deliverable needs independent acceptance, use one focused native
+`Agent` call with the available `verifier` profile. Pass the original
+criteria, artifact paths, the disputed claim, and its evidence. Ask the
+verifier to inspect the deliverable and run the smallest independent check
+needed for that claim. Ask for the result, evidence reference, and any
+material gap. Add further checks when the evidence or required acceptance
+contract calls for them.

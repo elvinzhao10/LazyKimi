@@ -1,4 +1,4 @@
-# Phase 6 + 7 — Root Cause Confirmation & TDD Fix
+# Phase 6 + 7 — Root Cause Confirmation and Fix
 
 A cause is not "confirmed" until you can toggle the bug by toggling the cause. Every other level of evidence is correlation, and correlation-driven fixes ship bugs.
 
@@ -47,76 +47,20 @@ The "mechanism" field is the acid test. If you can't write the causal chain from
 
 ---
 
-## Phase 7 — TDD Fix
+## Phase 7 — Fix and check the behavior
 
-Red, green, refactor. No shortcuts.
+Use the smallest reproducible scenario that exercises the cause. Run it on
+the original behavior and after the fix. An existing test or a direct
+workflow can supply both observations. Add a narrowly scoped regression
+test when existing coverage would miss this failure or the repository
+requires one.
 
-### 1. Red — failing-first test
+Make the change at the responsible boundary. Run the focused check after
+the final edit. Add integration or edge-case coverage when the change,
+project rules, or a failed check warrants it. Reuse successful evidence
+while its inputs and environment still match.
 
-Write a test that fails *specifically because of this bug*. Requirements:
-
-- **Test name reads like a bug report.** `test_refinement_turn_returns_empty_content_when_anthropic_returns_401` is good. `test_bug_fix` is not.
-- **Failure message clearly shows what the bug looks like.** If someone reads only the failure output, they understand what's broken.
-- **Minimum infrastructure.** Don't spin up the whole server if a unit test against the right seam captures the mechanism.
-
-Run the test. Confirm it fails. Paste the failure output into the journal:
-
-```markdown
-### Red phase (<ISO timestamp>)
-Test: <path>::<name>
-Command: <exact invocation>
-Output:
-```
-<verbatim failure output>
-```
-Confirms: the bug is reproducible at the test-harness level, not just the manual repro.
-```
-
-### 2. Green — minimum change
-
-Make the test pass with the **smallest change that fully fixes the observed mechanism**.
-
-If the diff is larger than ~30 lines and you aren't refactoring, something is wrong — either you're fixing more than the bug, or the root cause was deeper than you confirmed. Back to Phase 6.
-
-Signs you're over-fixing:
-- Adding "just in case" null checks or try/except around other code
-- Refactoring adjacent functions because "while I'm here"
-- Adding new configuration options the bug didn't require
-- Introducing new abstractions to "make this cleaner"
-
-Resist all of these. Fix the bug. Note the surrounding issues for follow-up. Move on.
-
-### 3. Refactor — ONLY AFTER GREEN
-
-Only cleanup directly related to the fix. Do not re-architect.
-
-If the code around the fix is rough, note it in the journal as a follow-up for the user; do not expand scope here. Refactoring during a bugfix is how one-line fixes turn into hundred-line diffs nobody can review.
-
-### 4. Regression — full suite green
-
-Run the full test suite for the affected package (not just the one new test). Existing tests must still pass.
-
-If they don't, your "fix" broke something else. Back to Phase 6 with the new failure as evidence — usually it means the mechanism you thought you fixed was load-bearing for some other code path you didn't know about, and the "broken" test is actually pointing at a better understanding of the system.
-
-### 5. Close the observability gap
-
-If diagnosis burned extra rounds *because state was invisible* — no log line told you which branch ran, what the value was, whether the fallback engaged — that invisibility is a defect adjacent to the bug, and this is the one moment where adding a log line is NOT "just in case": this session is the evidence that the line earns its place. Ship the fix WITH that line, written to the standard of the `programming` skill's `references/logging.md` — level chosen by consumer, placed at the decision point, data in fields not interpolation, through the project's designated logger. If the project deliberately does not log, respect that and skip this step.
-
-This does not soften the artifact rule: every temporary `print` / `dbg!` / `console.log` planted *during* diagnosis stays journaled and gets scrubbed in Phase 9. The triage is the consumer test — a line whose ongoing consumer you can name is part of the fix; a line that only served today's session is an artifact.
-
-### Update the journal
-
-```markdown
-### Green phase (<ISO timestamp>)
-Fix: <file:line> — <two-line description of the change>
-Test: <path>::<name> now passes
-Full suite: <N tests, <M failures — should be 0>
-```
-
----
-
-## The red-green discipline summary
-
-No red test → no proof the fix addresses the reported bug. Only proof it doesn't break tests that already existed.
-
-A test written *after* the fix might still pass with the fix reverted. If that's the case, the test doesn't lock the bug — it locks something else. Always verify the test fails without the fix and passes with it. The journal should show both outputs.
+If missing observability caused repeat diagnostic work, consider a durable
+signal through the project logger. Keep temporary prints, probes, and
+breakpoints in the cleanup record. Save the root cause, final change, and
+exact result where the caller can inspect them.

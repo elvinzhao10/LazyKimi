@@ -120,7 +120,9 @@ items below.
   `UserPromptSubmit` returns affect the main flow (everything else,
   including all three adopted events, is observation-only), and CLI 2.2.0
   (2026-10-14) fixed UserPromptSubmit hook text-injection issues on the host
-  side. LazyKimi's strict-JSON `additionalContext` contract is unchanged.
+  side. Kimi Code CLI 2.10.0 sends prompt content parts and reads advisory
+  text from `hookSpecificOutput.additionalContext`. LazyKimi reads only text
+  parts for routing and also accepts legacy string prompts.
 
 Cross-reference: [host-routes.md](host-routes.md) for how each registration
 route is installed, and [state-model.md](state-model.md) for the run-ledger

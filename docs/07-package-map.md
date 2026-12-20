@@ -11,7 +11,7 @@ flowchart TB
       Skills[".kimi-code/skills/ (19)"]
       Agents["agents/ (13 roles)"]
       HookScripts["hooks/*.sh (19)"]
-      MCP["mcp/*/server.* (6 servers, 35 tools)"]
+      MCP["mcp/*/server.* (6 servers, 36 tools)"]
       CLI["src/ (TypeScript CLI)"]
       Scripts["scripts/"]
     end

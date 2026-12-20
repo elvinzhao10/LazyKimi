@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, lstat, writeFile } from 'node:fs/promises';
@@ -144,7 +145,10 @@ async function main(argv) {
   if (!observed.successful) process.exitCode = observed.terminal.process_exit_code || 1;
   return observed;
 }
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (import.meta.main ?? (process.argv[1] && (
+  pathToFileURL(process.argv[1]).href === import.meta.url
+  || pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url
+))) {
   main(process.argv.slice(2)).then(value => process.stdout.write(`${JSON.stringify(value)}\n`))
     .catch(error => { process.stderr.write(`${error.message ?? error.code}\n`); process.exitCode = 65; });
 }

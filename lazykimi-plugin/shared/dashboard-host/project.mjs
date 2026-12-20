@@ -8,6 +8,7 @@
 // the status-dashboard MCP bind: a not-initialized repository answers with a
 // typed hint whose init offer is a question, never an action, and this surface
 // never initializes a project.
+import { realpathSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstat, readFile } from 'node:fs/promises';
@@ -15,12 +16,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CAPABILITY_OPERATIONS, SOURCE_OPERATIONS, assertProjectCommand,
   ProjectContractError } from '../project/contract.mjs';
+import { visualizeProject } from '../project/source-edit/visualize.mjs';
 import { recordObservations } from '../project/model.mjs';
-import { ProjectBridgeError, executeProjectCommand, initProject, readProject } from '../project/cli.mjs';
+import { ProjectBridgeError, executeProjectCommand, initProject, readProject, readProjectSource } from '../project/cli.mjs';
 
 const LIMIT = 8 * 1024 * 1024;
 const bridge = fileURLToPath(new URL('../../scripts/state/project-dashboard-bridge.py', import.meta.url));
-export const TOOL_ACTIONS = Object.freeze([...CAPABILITY_OPERATIONS, ...SOURCE_OPERATIONS, 'project.context']);
+export const TOOL_ACTIONS = Object.freeze([...CAPABILITY_OPERATIONS, ...SOURCE_OPERATIONS, 'project.context', 'project.visualize']);
 export const ACTIVITY_OBSERVER = 'lazykimi-dashboard-host/activity@1';
 export const CONVERSATIONAL_TELEMETRY_UNAVAILABLE =
   Object.freeze({ status: 'unavailable', reason: 'NOT_REPORTED_BY_PRODUCER' });
@@ -29,11 +31,11 @@ const ACTIONS = ['init', 'read', 'command', 'observe', ...TOOL_ACTIONS];
 const hash = value => createHash('sha256').update(value, 'utf8').digest('hex');
 
 function invokeBridge(action, options, value = {}) {
-  const argv = [bridge, action, '--project-root', options.projectRoot, '--project-id', options.projectId,
+  const argv = [bridge, action, '--project-root', options.projectRoot, '--project-id', action === 'discover' ? '' : options.projectId,
     '--actor', options.actor, '--node', process.execPath];
-  if (argv.some(item => typeof item !== 'string' || !item)) return Promise.reject(new ProjectBridgeError('MISSING_ADAPTER_BINDING'));
+  if (argv.some((item, index) => typeof item !== 'string' || (!item && !(action === 'discover' && index === 5)))) return Promise.reject(new ProjectBridgeError('MISSING_ADAPTER_BINDING'));
   return new Promise((resolve, reject) => {
-    const child = spawn(options.python ?? 'python3', argv, { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(options.python ?? (process.env.LAZYSERIES_PROJECT_PYTHON || 'python3'), argv, { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = ''; let stderr = ''; let overflow = false;
     const timer = setTimeout(() => { child.kill('SIGKILL'); }, 45000);
     child.stdout.on('data', data => { stdout += data; if (Buffer.byteLength(stdout) > LIMIT) { overflow = true; child.kill('SIGKILL'); } });
@@ -217,11 +219,27 @@ export async function executeProjectTool({ projectRoot, projectId, actor, action
   const envelope = outcome => ({ schema_version: 1, tool: 'project', action, route: 'shared-command-route',
     delivery: deliveryReceipt(), ...outcome });
   if (action === 'project.context') {
+    if (projectId === undefined || projectId === '') {
+      try {
+        const discovery = await invokeBridge('discover', { projectRoot, actor, python });
+        return envelope({ result: { schema_version: 1, status: 'ok', operation: action, initialized: true, ...discovery } });
+      } catch (error) { return envelope({ result: typedFailure(action, error) }); }
+    }
     let snapshot;
     try { snapshot = await readProject({ projectRoot, projectId, actor }); }
     catch (error) { return envelope({ result: typedFailure(action, error) }); }
     return envelope({ result: { schema_version: 1, status: 'ok', operation: 'project.context', initialized: true,
       project_id: snapshot.project_id, summary: contextSummary(snapshot) } });
+  }
+  if (action === 'project.visualize') {
+    try {
+      const options = { projectRoot, projectId, actor };
+      const saved = await visualizeProject({ projectId, request,
+        discover: () => invokeBridge('discover', { projectRoot, actor, python }),
+        readSource: sourceId => readProjectSource(options, sourceId),
+        execute: command => executeProjectCommand(options, command) });
+      return envelope({ result: { schema_version: 1, status: 'ok', operation: action, ...saved } });
+    } catch (error) { return envelope({ result: typedFailure(action, error) }); }
   }
   let command;
   try { command = composeCommand(action, projectId, request); }
@@ -262,6 +280,7 @@ async function main(argv) {
     options[key] = arguments_[index + 1];
   }
   for (const name of ['projectRoot', 'projectId', 'actor']) {
+    if (name === 'projectId' && action === 'project.context' && (options[name] === undefined || options[name] === '')) continue;
     if (typeof options[name] !== 'string' || !options[name]) throw new ProjectBridgeError('INVALID_ARGV');
   }
   if (action === 'init' || action === 'read') {
@@ -305,7 +324,10 @@ async function main(argv) {
   process.stdout.write(`${output}\n`);
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (import.meta.main ?? (process.argv[1] && (
+  pathToFileURL(process.argv[1]).href === import.meta.url
+  || pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url
+))) {
   main(process.argv.slice(2)).catch(error => {
     const code = typeof error.code === 'string' && /^[A-Z][A-Z0-9_]{0,127}$/.test(error.code) ? error.code : 'PROJECT_ROUTE_FAILED';
     process.stderr.write(`${code}\n`);

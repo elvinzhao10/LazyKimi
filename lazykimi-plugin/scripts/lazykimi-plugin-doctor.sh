@@ -204,9 +204,8 @@ then
 else
     check "Plugin manifest is valid JSON" "parse error"
 fi
-# Kimi manifests declare skills and commands (and carry the inline hooks +
-# mcpServers stanzas); agents ship as files without a manifest key.
-for field in name version skills commands hooks mcpServers; do
+# Kimi manifests declare skills, commands, and inline hooks.
+for field in name version skills commands hooks; do
     if "$PYTHON_BIN" - "$KIMI_MANIFEST" "$field" <<'PY' 2>/dev/null
 import json
 import sys
@@ -264,8 +263,8 @@ for value in values:
         if not os.path.isfile(os.path.join(child.path, "SKILL.md")):
             raise SystemExit(f"missing {child.name}/SKILL.md")
         count += 1
-if count != 19:
-    raise SystemExit(f"expected 19 skills, found {count}")
+if count != 20:
+    raise SystemExit(f"expected 20 skills, found {count}")
 print(f"{mode}: {count} skill(s)")
 PY
 ); then
@@ -320,7 +319,7 @@ import sys
 
 status = json.loads(sys.argv[1])
 assert status.get("schema_version") == 2
-assert status.get("version") == "1.4.1"
+assert status.get("version") == "2.0.0"
 assert status.get("package_readiness") == {"status": "ready", "scope": "package"}
 assert status.get("host_readiness") == {"status": "pending"}
 hosts = status.get("hosts")

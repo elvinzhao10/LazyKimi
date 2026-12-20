@@ -9,7 +9,7 @@
 #
 # Kimi output contract under test:
 #   - SessionStart / UserPromptSubmit / Stop / SubagentStop / PostCompact print
-#     strict JSON ({"additionalContext": "..."}) or NOTHING on stdout, exit 0.
+#     strict JSON ({"hookSpecificOutput": {"additionalContext": "..."}}) or no stdout, exit 0.
 #   - PreToolUse denies with exit code 2 and a stderr reason; otherwise prints
 #     NOTHING and exits 0.
 #   - PostToolUse / PostToolUseFailure / ledger hooks print NOTHING, exit 0.
@@ -134,6 +134,21 @@ if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -Eq 'additionalContext.*(/la
     report "UserPromptSubmit (keyword)" pass "routed keyword to /lazy-ultrawork (exit 0)"
 else
     report "UserPromptSubmit (keyword)" fail "expected keyword routing, got: ${out:0:80}"
+fi
+
+# Kimi 2.10.0 sends a list of content parts.
+ARRAY_PAYLOAD='{"cwd":"'"$CWD"'","prompt":[{"type":"text","text":"please review"},{"type":"image_url","text":"ultrawork"},{"type":"text","text":"the handoff notes"}]}'
+out=$(printf '%s' "$ARRAY_PAYLOAD" | run_hook bash "$HOOKS_DIR/user-prompt-submit.sh" 2>/dev/null); status=$?
+if [ "$status" -eq 0 ] && printf '%s' "$out" | python3 -c '
+import json, sys
+context = json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]
+assert "Adaptive intake directive" in context
+assert "Command keyword \x27handoff\x27 detected" in context
+assert "ultrawork" not in context
+'; then
+    report "UserPromptSubmit (content parts)" pass "routed text and ignored the image part"
+else
+    report "UserPromptSubmit (content parts)" fail "expected text-only routing in the native output envelope"
 fi
 
 # Plugin hooks receive KIMI_PLUGIN_ROOT and must name the plugin command namespace.

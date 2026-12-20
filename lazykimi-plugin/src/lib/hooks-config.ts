@@ -7,12 +7,18 @@ export interface HookResult {
   readonly reason?: string;
 }
 
-function extractCommand(blockLines: readonly string[]): string | undefined {
+function extractScriptPath(blockLines: readonly string[]): string | undefined {
   for (const line of blockLines) {
-    const match = line.match(/^command\s*=\s*"([^"]+)"\s*$/);
-    if (match) {
-      return match[1];
-    }
+    const match = line.match(/^command\s*=\s*("(?:\\.|[^"\\])+")\s*$/);
+    if (!match) continue;
+    let command: string;
+    try { command = JSON.parse(match[1]); } catch { return undefined; }
+    const script = command.replace(/^(?:LAZYKIMI_HOOK_RUNTIME_ROOT=(?:'[^']*'(?:"'"'[^']*')*|[\w@%+=:,./-]+) )?bash /, '');
+    if (!script.startsWith("'")) return script;
+    if (!script.endsWith("'")) return undefined;
+    const parts = script.slice(1, -1).split(`'"'"'`);
+    if (parts.some(part => part.includes("'"))) return undefined;
+    return parts.join("'");
   }
   return undefined;
 }
@@ -41,8 +47,7 @@ function resolvePathPreservingSuffix(filePath: string): string {
   return resolved;
 }
 
-function isLazyKimiCommand(command: string, projectRoot: string): boolean {
-  const scriptPath = command.startsWith('bash ') ? command.slice(5) : command;
+function isLazyKimiScript(scriptPath: string, projectRoot: string): boolean {
   try {
     const resolvedScript = resolvePathPreservingSuffix(scriptPath);
     const resolvedRoot = realpathSync(path.resolve(projectRoot));
@@ -55,9 +60,8 @@ function isLazyKimiCommand(command: string, projectRoot: string): boolean {
 }
 
 function isLazyKimiBlock(blockLines: readonly string[]): boolean {
-  const command = extractCommand(blockLines);
-  if (!command) return false;
-  const scriptPath = command.startsWith('bash ') ? command.slice(5) : command;
+  const scriptPath = extractScriptPath(blockLines);
+  if (!scriptPath) return false;
   try {
     const resolvedScript = resolvePathPreservingSuffix(scriptPath);
     const pluginHooksDir = realpathSync(getPluginHooksDir()) + path.sep;
@@ -77,7 +81,7 @@ export function isHooksInstalled(configPath: string): boolean {
     if (lines[i].trim() === '[[hooks]]') {
       const start = i;
       i += 1;
-      while (i < lines.length && lines[i].trim() !== '[[hooks]]') {
+      while (i < lines.length && !lines[i].trimStart().startsWith('[')) {
         i += 1;
       }
       if (isLazyKimiBlock(lines.slice(start, i))) {
@@ -104,15 +108,14 @@ export function removeHooksFromConfig(configPath: string, projectRoot: string, o
     if (lines[i].trim() === '[[hooks]]') {
       const start = i;
       i += 1;
-      while (i < lines.length && lines[i].trim() !== '[[hooks]]') {
+      while (i < lines.length && !lines[i].trimStart().startsWith('[')) {
         i += 1;
       }
       const blockLines = lines.slice(start, i);
-      const command = extractCommand(blockLines);
-      const scriptPath = command?.startsWith('bash ') ? command.slice(5) : command;
-      const shouldRemove = command !== undefined && isLazyKimiCommand(command, projectRoot)
-        && (ownedHookPaths === undefined || (scriptPath !== undefined && ownedHookPaths.some(owned =>
-          resolvePathPreservingSuffix(scriptPath) === resolvePathPreservingSuffix(owned))));
+      const scriptPath = extractScriptPath(blockLines);
+      const shouldRemove = scriptPath !== undefined && isLazyKimiScript(scriptPath, projectRoot)
+        && (ownedHookPaths === undefined || ownedHookPaths.some(owned =>
+          resolvePathPreservingSuffix(scriptPath) === resolvePathPreservingSuffix(owned)));
       if (shouldRemove) {
         removedCount += 1;
       } else {

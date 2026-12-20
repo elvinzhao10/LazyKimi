@@ -1,6 +1,6 @@
 {
   "name": "lazykimi",
-  "version": "1.4.1",
+  "version": "2.0.0",
   "description": "LazyKimi evidence-gated planning, execution, and review workflows for Kimi hosts.",
   "author": "LazyKimi contributors",
   "homepage": "https://github.com/elvinzhao10/LazyKimi",
@@ -15,59 +15,13 @@
   "interface": {
     "displayName": "LazyKimi",
     "shortDescription": "Evidence-gated planning, execution, and review workflows for Kimi hosts",
-    "longDescription": "LazyKimi ports the LazySeries evidence-gated planning, execution, and review workflow design to Kimi as a Kimi-native package at family parity with LazyZCode v1.4.1. Primary host: Kimi Code CLI (plugin manifest and project init routes). Kimi Work supports full plugins; this package route remains experimental pending live proof. Manifest MCP servers require explicit project binding through the project init route.",
+    "longDescription": "LazyKimi ports the LazySeries evidence-gated planning, execution, and review workflow design to Kimi as a Kimi-native package at family parity with LazyZCode v2.0.0. Primary host: Kimi Code CLI (plugin manifest and project init routes). Kimi Work supports full plugins; this package route remains experimental pending live proof. Connect project tools through an explicitly bound project MCP configuration.",
     "developerName": "LazyKimi contributors",
     "websiteURL": "https://github.com/elvinzhao10/LazyKimi"
   },
   "skills": "./.kimi-code/skills/",
-  "sessionStart": {
-    "skill": "lazy-init-deep"
-  },
-  "skillInstructions": "LazyKimi skills use the lazy-* namespace and the .lazykimi/ state directory. Run /skill:lazykimi:lazy-init-deep on first use (qualified skill name; Kimi Code CLI 2.3.0+ dropped bare-name skill invocation).",
-  "mcpServers": {
-    "lazykimi-run-ledger": {
-      "command": "node",
-      "args": [
-        "./scripts/kimi-project-mcp.js",
-        "run-ledger"
-      ]
-    },
-    "lazykimi-verification": {
-      "command": "node",
-      "args": [
-        "./scripts/kimi-project-mcp.js",
-        "verification"
-      ]
-    },
-    "lazykimi-status-dashboard": {
-      "command": "node",
-      "args": [
-        "./scripts/kimi-project-mcp.js",
-        "status-dashboard"
-      ]
-    },
-    "lazykimi-context-graph": {
-      "command": "node",
-      "args": [
-        "./scripts/kimi-project-mcp.js",
-        "context-graph"
-      ]
-    },
-    "lazykimi-code-intel": {
-      "command": "node",
-      "args": [
-        "./scripts/kimi-project-mcp.js",
-        "code-intel"
-      ]
-    },
-    "lazykimi-docs": {
-      "command": "node",
-      "args": [
-        "./scripts/kimi-project-mcp.js",
-        "docs"
-      ]
-    }
-  },
+  "systemPrompt": "For LazyKimi skills, call Skill with the qualified name from the listing (e.g. lazykimi:lazy-collaborate), without path unless the listing gives an exact variant path. To edit a registered Canvas, first call project.context without project_id to discover its binding; then use the visualize tool with the widget and authority instead of writing the registered source directly.",
+  "skillInstructions": "LazyKimi skills use the lazy-* namespace and the .lazykimi/ state directory. Run /skill:lazykimi:lazy-init-deep when you need to create or refresh project memory (qualified skill name; Kimi Code CLI 2.3.0+ dropped bare-name skill invocation).",
   "hooks": [
     {
       "event": "SessionStart",

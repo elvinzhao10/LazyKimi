@@ -10,13 +10,13 @@ import { digest, host, plugin, processCall, testPython } from './fixture.mjs';
 import { ACTIVITY_OBSERVER, producerAttemptObservations } from '../project.mjs';
 import { capabilities } from '../capabilities.mjs';
 import { RUNTIMES } from '../../project/contract.mjs';
+import { visualizeProject } from '../../project/source-edit/visualize.mjs';
 
 const pythonDir = testPython.includes('/') ? dirname(testPython) : null;
 const PATH_PREFIX = [pythonDir, dirname(process.execPath)].filter(Boolean).join(':');
 const environment = PATH_PREFIX ? { PATH: `${PATH_PREFIX}:${process.env.PATH}` } : {};
 const projectCLI = join(host, 'project.mjs');
 const vendoredCLI = join(plugin, 'shared/project/cli.mjs');
-const server = join(plugin, 'mcp/status-dashboard/server.sh');
 const PROJECT_ID = 'project:kimi-platform';
 const ACTOR = 'test:kimi-project';
 
@@ -360,7 +360,99 @@ test('pre-initialization project surfaces stay inert with typed hints (IO-1/IO-3
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test('status-dashboard MCP serves project tools over the Kimi project record', async () => {
+test('bound project context discovers the exact identity and revisions without creating state', async () => {
+  const f = await projectFixture();
+  try {
+    const discovery = () => processCall([process.execPath, projectCLI, 'project.context',
+      '--project-root', f.root, '--actor', 'mcp:status-dashboard'], '', environment);
+    const before = await tree(f.root);
+    assert.equal(JSON.parse((await discovery()).stdout).result.status, 'not_initialized');
+    assert.deepEqual(await tree(f.root), before);
+    assert.equal((await f.project('init')).code, 0);
+    const document = await readFile(join(f.root, 'docs/execution-plan.md'), 'utf8');
+    for (const [operation, payload] of [
+      ['register_source', { id: 'source:plan', path: 'docs/execution-plan.md', role: 'plan' }],
+      ['register_plan', { id: 'plan:exec', source: { source_id: 'source:plan', sha256: digest(document),
+        anchor_id: 'document' }, declared_lifecycle: 'planned', baseline_refs: [] }],
+    ]) {
+      const revision = JSON.parse((await f.project('read')).stdout).revision;
+      assert.equal(JSON.parse((await f.project('command', [], JSON.stringify(command(operation, revision, payload)))).stdout).receipt.status, 'saved');
+    }
+    const stateBefore = await readFile(join(f.root, '.lazykimi/project/state.json'));
+    const registryBefore = await readFile(join(f.root, '.lazyseries/project.json'));
+    const known = JSON.parse((await discovery()).stdout).result;
+    assert.equal(known.status, 'ok');
+    assert.equal(known.project_id, PROJECT_ID);
+    assert.equal(known.revision, 2);
+    assert.deepEqual(known.sources, [{ id: 'source:plan', path: 'docs/execution-plan.md', role: 'plan', revision: 1, accepted_sha256: digest(document) }]);
+    assert.equal(known.plans[0].id, 'plan:exec');
+    assert.deepEqual(await readFile(join(f.root, '.lazykimi/project/state.json')), stateBefore);
+    assert.deepEqual(await readFile(join(f.root, '.lazyseries/project.json')), registryBefore);
+    const denied = await processCall([process.execPath, projectCLI, 'source.edit', '--project-root', f.root,
+      '--actor', 'mcp:status-dashboard'], '{}', environment);
+    assert.notEqual(denied.code, 0);
+  } finally { await f.cleanup(); }
+});
+
+test('visualize refuses unregistered plans, duplicate titles, and stale command results without retry', async () => {
+  const widget = {type:'metrics',title:'Capacity',items:[{label:'Total',value:43}]};
+  const fence = '```plan-widget\n'+JSON.stringify(widget)+'\n```\n';
+  const sourceId = 'source:plan';
+  const request = {source_id:sourceId,widget,authority:ACTOR};
+  let content = '# Plan\n'+fence+fence;
+  let plans = [{id:'plan:exec',source_id:sourceId}];
+  let invokes = 0;
+  const run = () => visualizeProject({projectId:PROJECT_ID,request,
+    discover:async()=>({project_id:PROJECT_ID,revision:2,plans,sources:[{id:sourceId,path:'plan.md',role:'plan',revision:1,accepted_sha256:digest(content)}]}),
+    readSource:async()=>({source_id:sourceId,path:'plan.md',sha256:digest(content),content}),
+    execute:async()=>{invokes++;return {receipt:{status:'rejected',reason:'STALE_PROJECT_REVISION'}};}});
+  await assert.rejects(run(),error=>error.code==='INVALID_WIDGET_TARGET');
+  assert.equal(invokes,0);
+  content='# Plan\n'+fence;plans=[];
+  await assert.rejects(run(),error=>error.code==='INVALID_SOURCE_ROLE');
+  assert.equal(invokes,0);
+  plans=[{id:'plan:exec',source_id:sourceId}];
+  await assert.rejects(run(),error=>error.code==='STALE_PROJECT_REVISION');
+  assert.equal(invokes,1);
+});
+
+test('native visualize inserts and updates one widget while refusing stale source bytes and foreign project identity', async () => {
+  const f = await projectFixture();
+  try {
+    assert.equal((await f.project('init')).code, 0);
+    const document = await readFile(join(f.root, 'docs/execution-plan.md'), 'utf8');
+    assert.equal(JSON.parse((await f.project('command', [], JSON.stringify(command('register_source', 0,
+      { id: 'source:plan', path: 'docs/execution-plan.md', role: 'plan' })))).stdout).receipt.status, 'saved');
+    assert.equal(JSON.parse((await f.project('command', [], JSON.stringify(command('register_plan', 1,
+      { id: 'plan:exec', source: { source_id: 'source:plan', sha256: digest(document), anchor_id: 'document' },
+        declared_lifecycle: 'planned', baseline_refs: [] })))).stdout).receipt.status, 'saved');
+    const template = JSON.parse(await readFile(join(plugin, '.kimi-code', 'mcp.json'), 'utf8'));
+    const args = template.mcpServers['lazykimi-status-dashboard'].args.map(arg => arg.replace('__KIMI_PLUGIN_ROOT__', () => plugin)
+      .replace('__KIMI_PROJECT_ROOT__', () => f.root).replace('__KIMI_MCP_MODE__', 'direct'));
+    const widget = value => ({type:'metrics',title:'Accessible seats',items:[{label:'Total',value,unit:'seats'}]});
+    const call = async (value, projectId = PROJECT_ID) => {
+      const request = JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'visualize',arguments:{
+        project_id:projectId,source_id:'source:plan',authority:ACTOR,widget:widget(value)}}})+'\n';
+      const result = await processCall([process.execPath,...args],request,{CWD:plugin,...environment});
+      assert.equal(result.code,0,result.stderr);
+      return JSON.parse(JSON.parse(result.stdout).result.content[0].text).result;
+    };
+    const first = await call(40);
+    assert.equal(first.receipt.status,'saved'); assert.equal(first.edit_kind,'insert_plan_widget');
+    const updated = await call(43);
+    assert.equal(updated.receipt.status,'saved'); assert.equal(updated.edit_kind,'set_plan_widget');
+    assert.equal(updated.project_revision,4); assert.equal(updated.source_revision,3);
+    const accepted = await readFile(join(f.root,'docs/execution-plan.md'),'utf8');
+    assert.equal(updated.accepted_sha256,digest(accepted));
+    assert.equal((accepted.match(/```plan-widget/g)||[]).length,1);
+    assert.equal((await call(99,'project:other')).reason,'PROJECT_IDENTITY_MISMATCH');
+    await writeFile(join(f.root,'docs/execution-plan.md'),accepted+'\nStale outside edit.\n');
+    assert.equal((await call(99)).reason,'SOURCE_CHANGED');
+    assert.equal(await readFile(join(f.root,'docs/execution-plan.md'),'utf8'),accepted+'\nStale outside edit.\n');
+  } finally { await f.cleanup(); }
+});
+
+test('project status-dashboard MCP serves the explicitly bound Kimi project', async () => {
   const f = await projectFixture();
   try {
     assert.equal((await f.project('init')).code, 0);
@@ -387,16 +479,32 @@ test('status-dashboard MCP serves project tools over the Kimi project record', a
         request: { command_id: 'mcp:run:1', expected_revision: revision,
           payload: { id: 'request:kimi-mcp', plan_id: 'plan:exec', note: 'recorded through the MCP tool' } } }),
       request(5, 'show_pending_approvals', {}),
+      request(6, 'dashboard_service', { action: 'open', project_id: PROJECT_ID, run_id: null }),
+      request(7, 'dashboard_service', { action: 'open', project_id: PROJECT_ID, run_id: 'probe' }),
+      request(8, 'dashboard_service', { action: 'open', project_id: PROJECT_ID }),
+      request(9, 'dashboard_service', { action: 'status', project_id: PROJECT_ID }),
+      request(10, 'dashboard_service', { action: 'stop', project_id: PROJECT_ID }),
+      request(11, 'dashboard_service', { action: 'stop', project_id: PROJECT_ID, run_id: 'probe' }),
     ].join('\n') + '\n';
-    const served = await processCall(['/bin/bash', server], session,
-      { CWD: f.root, LAZYKIMI_MCP_MODE: 'orchestrated', ...environment });
+    const template = JSON.parse(await readFile(join(plugin, '.kimi-code', 'mcp.json'), 'utf8'));
+    const entry = template.mcpServers['lazykimi-status-dashboard'];
+    assert.equal(entry.command, 'node');
+    const args = entry.args.map(arg => arg.replace('__KIMI_PLUGIN_ROOT__', () => plugin)
+      .replace('__KIMI_PROJECT_ROOT__', () => f.root).replace('__KIMI_MCP_MODE__', 'direct'));
+    const served = await processCall([process.execPath, ...args], session, { CWD: plugin, ...environment });
     assert.equal(served.code, 0, served.stderr);
     const lines = served.stdout.split('\n').filter(Boolean);
     const listing = JSON.parse(lines[0]);
     assert.deepEqual(listing.result.tools.map(tool => tool.name), ['show_run_status', 'show_task_graph',
-      'show_verification_matrix', 'show_pending_approvals', 'dashboard_service', 'copy_task_context', 'project']);
+      'show_verification_matrix', 'show_pending_approvals', 'dashboard_service', 'copy_task_context', 'project', 'visualize']);
+    assert.deepEqual(listing.result.tools.find(tool => tool.name === 'dashboard_service').inputSchema.required,
+      ['action', 'project_id']);
     const replies = new Map(lines.slice(1).map(line => {
       const reply = JSON.parse(line);
+      if (reply.id === 6) {
+        assert.equal(reply.error.code, -32602, 'an explicit invalid run cannot fall back to project mode');
+        return [reply.id, reply.error];
+      }
       assert.equal(reply.error, undefined, line);
       return [reply.id, JSON.parse(reply.result.content[0].text)];
     }));
@@ -418,7 +526,30 @@ test('status-dashboard MCP serves project tools over the Kimi project record', a
     assert.equal(approvals.status, 'unknown');
     assert.equal(approvals.live_approval_tracking, false);
     assert.deepEqual(approvals.pending, [{ name: 'release', status: 'pending', result: '' }]);
-  } finally { await f.cleanup(); }
+    const run = replies.get(7);
+    assert.equal(run.identity.runId, 'probe');
+    const opened = replies.get(8);
+    assert.equal(opened.identity.runId, null, 'omitting the run never selects the latest run');
+    assert.notEqual(opened.credential_file, run.credential_file);
+    assert.notEqual(opened.url, run.url);
+    assert.match(opened.browser_routes.desktop.open, /File → New Browser Tab/);
+    assert.equal(opened.browser_routes.cli.surface, 'system-browser');
+    assert.equal(replies.get(9).identity.pid, opened.identity.pid);
+    assert.equal(replies.get(9).browser_routes, undefined);
+    assert.equal(replies.get(10).cleanup, 'verified-absent');
+    assert.equal(replies.get(10).port, opened.identity.port);
+    assert.equal(replies.get(11).cleanup, 'verified-absent');
+    assert.equal(replies.get(11).port, run.identity.port);
+    const credential = await readFile(opened.credential_file, 'utf8');
+    assert.ok(!served.stdout.includes(credential));
+  } finally {
+    for (const runArgs of [[], ['--run-id', 'probe']]) {
+      const stopped = await processCall([process.execPath, join(host, 'cli.mjs'), 'stop',
+        '--project-root', f.root, '--project-id', PROJECT_ID, ...runArgs, '--python', testPython], '', environment);
+      assert.equal(stopped.code, 0, stopped.stderr);
+    }
+    await f.cleanup();
+  }
 });
 
 // F-04: the neutral registry is shared across runtimes. A registry another

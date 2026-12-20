@@ -47,7 +47,7 @@ function adaptive(root, prompt, adaptiveContext) {
   // The shipped hook emits ZCode-safe JSON: the machine-readable adaptive
   // directive rides inside "additionalContext" after a fixed marker.
   const outer = JSON.parse(result.stdout);
-  const context = outer.additionalContext;
+  const context = outer.hookSpecificOutput?.additionalContext;
   assert.equal(typeof context, 'string', 'hook output lost the additionalContext contract');
   const marker = 'Adaptive intake directive: ';
   const start = context.indexOf(marker) + marker.length;

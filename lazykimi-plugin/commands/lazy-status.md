@@ -3,7 +3,7 @@ description: "Show current LazyKimi run status using the status-dashboard MCP to
 argument-hint: "[run_id]"
 ---
 
-Use the `lazykimi-status-dashboard` MCP server for this request (declared inline in `kimi.plugin.json` on the manifest route, or in `.kimi-code/mcp.json` on the project route).
+Use the `lazykimi-status-dashboard` MCP server configured in the trusted workspace’s `.kimi-code/mcp.json`.
 
 $ARGUMENTS
 

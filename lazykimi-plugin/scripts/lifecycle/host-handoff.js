@@ -105,14 +105,16 @@ function renderHandoff(route, releaseRoot, projectRoot, marketplace = null) {
         version: marketplace.version,
       },
       preflight: { status: 'package-ready', full_plugin: 'user-observed-only' },
+      project_mcp: {
+        config_path: path.join(projectRoot, '.kimi-code', 'mcp.json'),
+        export_args: ['mcp', '--json', '--project-root', projectRoot],
+      },
       receipt_templates: templates,
       degraded: { status: 'none' },
       next_action: {
-        kind: 'gui',
-        instruction: 'Open Settings → Plugins → Create → Add marketplace and enter '
-          + 'https://github.com/elvinzhao10/LazyKimi. '
-          + `For an offline checkout, select the local market root ${marketRoot}. `
-          + 'Run /plugins marketplace in Kimi Code and wait for the lazykimi plugin card before taking the next action.',
+        kind: 'cli',
+        instruction: `In Kimi Code CLI, run /plugins install with the local plugin path ${JSON.stringify(marketRoot)}. `
+          + "Review the source in Kimi's install confirmation.",
       },
     };
   }

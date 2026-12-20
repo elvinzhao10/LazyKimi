@@ -16,8 +16,7 @@ const {
 
 // LazyKimi layout: the plugin tree sits at <repo>/lazykimi-plugin with its own
 // single marketplace.json v2 (no ZCode-style root + plugins/marketplace pair),
-// and the plugin manifest (kimi.plugin.json) declares hooks and mcpServers
-// INLINE — the opposite of ZCode's hooks.json/.mcp.json side files.
+// and its plugin manifest declares inline hooks. MCP is bound per project.
 const PLUGIN_ROOT = path.resolve(__dirname, '..');
 const ASSET_CLI = path.join(PLUGIN_ROOT, 'scripts', 'assets', 'asset-ownership-cli.js');
 const ROUTE_CHECK = path.join(PLUGIN_ROOT, 'scripts', 'lazykimi-marketplace-route-check.js');
@@ -32,11 +31,17 @@ test('single marketplace.json v2 exposes the plugin in lockstep with the manifes
   assert.equal(marketplace.plugins[0].id, manifest.name);
   assert.equal(marketplace.plugins[0].id, 'lazykimi');
   assert.equal(marketplace.plugins[0].source, './');
-  assert.equal(manifest.version, '1.4.1');
-  // Kimi auto-wires the full plugin surface through the manifest itself.
+  assert.equal(manifest.version, '2.0.0');
+  const projectMcp = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, '.kimi-code', 'mcp.json'), 'utf8'));
+  // Native hooks are declared in the manifest and project MCP is separate.
   assert.equal(Array.isArray(manifest.hooks), true, 'Kimi declares 19 hook events inline');
   assert.equal(manifest.hooks.length, 19);
-  assert.equal(Object.keys(manifest.mcpServers).length, 6);
+  assert.equal(Object.hasOwn(manifest, 'mcpServers'), false);
+  assert.equal(Object.keys(projectMcp.mcpServers).length, 6);
+  for (const server of Object.values(projectMcp.mcpServers)) {
+    assert.ok(server.args.includes('--project'));
+    assert.ok(server.args.includes('__KIMI_PROJECT_ROOT__'));
+  }
 });
 
 function copyPayload(target) {
@@ -77,7 +82,7 @@ test('validates exact marketplace identities and byte-equivalent canonical paylo
   const result = validateMarketplaceRoutes(root);
 
   // Then: the Kimi plugin-manifest route resolves over the canonical payload.
-  assert.equal(result.version, '1.4.1');
+  assert.equal(result.version, '2.0.0');
   assert.equal(result.install_id, 'lazykimi@lazykimi');
   assert.equal(result.plugin, 'lazykimi');
   assert.ok(result.payload_inventory.includes('.kimi-code/skills/lazy-programming/SKILL.md'));
@@ -93,7 +98,7 @@ test('validates the canonical payload from an installed plugin without release m
   const result = validateInstalledMarketplacePackage(root);
 
   // Then: its manifest identity and canonical payload remain verifiable.
-  assert.equal(result.version, '1.4.1');
+  assert.equal(result.version, '2.0.0');
   assert.ok(result.payload_inventory.includes('.kimi-code/skills/lazy-programming/SKILL.md'));
 });
 
@@ -125,7 +130,7 @@ test('publishes an exact Kimi full-plugin receipt schema', () => {
   assert.deepEqual(capabilities.required, ['skill', 'command', 'agent', 'hook', 'mcp']);
   assert.deepEqual(mcp.required, ['run-ledger', 'verification', 'status-dashboard', 'context-graph', 'code-intel', 'docs']);
   assert.equal(schema.properties.source.properties.route.const, 'kimi-plugin-manifest');
-  assert.equal(schema.properties.source.properties.version.const, '1.4.1');
+  assert.equal(schema.properties.source.properties.version.const, '2.0.0');
   assert.equal(schema.properties.type.const, 'kimi-plugin-manifest-full-plugin');
 });
 
@@ -156,7 +161,7 @@ test('refuses a changed marketplace entry source', (t) => {
 
 test('treats fallback as generated recovery and conflicts with the plugin-manifest route', () => {
   // Given: the full-plugin marketplace route and the manual recovery route.
-  const releaseRoot = '/durable/LazyKimi/releases/v1.4.1-aaaaaaaaaaaa';
+  const releaseRoot = '/durable/LazyKimi/releases/v2.0.0-aaaaaaaaaaaa';
   const projectRoot = '/project';
 
   // When: fallback metadata and the coexistence selection are evaluated.

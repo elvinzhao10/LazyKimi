@@ -6,7 +6,7 @@
 # additionalContext reminder pointing at durable state instead of stale
 # in-context pointers.
 #
-# Kimi output contract: print EITHER strict JSON ({"additionalContext": ...})
+# Kimi output contract: print EITHER strict JSON ({"hookSpecificOutput": {"additionalContext": ...}})
 # OR nothing on stdout; diagnostics to stderr. Advisory only — ALWAYS exits 0.
 set -uo pipefail
 
@@ -27,5 +27,5 @@ if [ -n "$RID" ]; then
     REMINDER="$REMINDER A context-recovery checkpoint was written to .lazykimi/runs/$RID/checkpoints/."
 fi
 
-printf '%s' "$REMINDER" | python3 -c 'import json,sys; print(json.dumps({"additionalContext": sys.stdin.read()}))'
+printf '%s' "$REMINDER" | python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput": {"additionalContext": sys.stdin.read()}}))'
 exit 0

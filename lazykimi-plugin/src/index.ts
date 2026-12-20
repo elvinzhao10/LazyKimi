@@ -36,7 +36,7 @@ const aliases: Record<string, string> = {
 };
 
 function printUsage(): void {
-  console.log(`LazyKimi CLI v1.4.1 -- Kimi-native evidence-led agent workflow harness
+  console.log(`LazyKimi CLI v2.0.0 -- Kimi-native evidence-led agent workflow harness
 
 Usage: lazykimi <command> [options]
 
@@ -49,7 +49,7 @@ Commands:
   uninstall         Remove LazyKimi from the current project
   sync              Update managed templates in an existing LazyKimi project
   handoff           Generate a Markdown handoff summary of active work and evidence
-  mcp               Print MCP server declarations for /mcp-config import
+  mcp               Print or export project-bound MCP configuration
   tooling           Query the receipt-owned tooling capability broker
   lifecycle         Durable onboard/update/status/offboard lifecycle
 

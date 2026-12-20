@@ -1,25 +1,39 @@
 # Host routes reference
 
+## 2.0.0 installation and upgrade checklist
+
+1. Select the supported route for your installed Kimi Code client. Use official host documentation for account configuration.
+2. Select an explicitly supplied checksummed local candidate, or an immutable published release. Keep the previous package and its receipt for recovery.
+3. Follow the durable lifecycle and native plugin or connector instructions below for the selected host. Keep existing user configuration and project records.
+4. Start a fresh native session. Confirm the expected plugin or MCP connector is available. Open a disposable plan in the host browser using the returned local dashboard URL and access key.
+5. Confirm project identity and one real workflow. Package readiness, live connector discovery, hosted execution and native browser rendering are separate observations.
+
+
+
 Status: v1.4.0 (T8 rescan 2026-10-18). LazyKimi reaches its hosts through
 three routes. The authoritative machine-readable definition is
-`contracts/marketplace-route-contract.v1.json` (inventory: 19 skills, 20
-commands, 13 agents, 19 adopted hook events, 6 MCP servers, 35 MCP tools);
+`contracts/marketplace-route-contract.v1.json` (inventory: 20 skills, 20
+commands, 13 agents, 19 adopted hook events, 6 MCP servers, 36 MCP tools);
 this page explains each route and the manual connector spec for Kimi Work.
 
 ## Route 1 — `kimi-plugin-manifest` (default full route)
 
 - **Registration**: `/plugins marketplace <absolute-path-to-marketplace.json>` using `lazykimi-plugin/marketplace.json`
   (v2 shape), then install the `lazykimi` plugin.
-- **Delivers**: skills, commands, agents, 19 inline hook events
-  (`./hooks/<script>.sh`), 6 inline `mcpServers`
-  (`node ./scripts/kimi-project-mcp.js <server>`), and `sessionStart.skill:
-  lazy-init-deep`.
-- **MCP boundary**: manifest stdio supplies no user project binding. These
-  launchers fail closed; use the explicit project-init route for project MCP.
-  The manifest route is experimental for project-state MCP until supported
-  request context and a live host proof exist.
-- **Boundary**: whether the host actually loads the manifest, fires the inline
-  hooks, and spawns the servers is a host observation, not a package fact.
+- **Delivers**: skills, commands, agents, and 19 inline hook events
+  (`./hooks/<script>.sh`).
+- **Project memory**: run `/skill:lazykimi:lazy-init-deep` when you need to create
+  or refresh it. The Skill loads on request.
+- **Project MCP**: from an installed LazyKimi CLI, run
+  `lazykimi mcp --json --project-root /absolute/path/to/project`.
+  Merge the generated entries into that project's `.kimi-code/mcp.json`.
+  The server launchers need Bash, Node, and Python 3.11+ on the host's PATH.
+  Trust that workspace in Kimi, then start a new session and check `/mcp`.
+  The native manifest already supplies hooks. Skip the separate hook installer.
+  [Kimi plugin manifest](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/plugins.html#mcp-servers-in-plugins) ·
+  [Project MCP and trust](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html#workspace-trust)
+- **Evidence**: observe command, agent, and hook loading in the host. Verify
+  project MCP connections in the selected workspace.
 
 ## Route 2 — `project-init-route` (manual project route)
 
@@ -29,7 +43,9 @@ this page explains each route and the manual connector spec for Kimi Work.
   <path>` appends the **critical 8** `[[hooks]]` entries to
   `KIMI_CODE_HOME/config.toml` when set, otherwise `~/.kimi-code/config.toml`
   (see [hook-policy.md](hook-policy.md) for the
-  split).
+  split). SessionStart, prompt continuation, and Stop use the package path
+  recorded by the installer. After updating, run `lazykimi sync` and rerun
+  the hook installer to refresh existing entries.
 - **Placeholder rewrite**: the shipped `.kimi-code/mcp.json` template uses the
   `__KIMI_PLUGIN_ROOT__` placeholder because Kimi does NOT interpolate
   environment variables in `mcp.json`. `lazykimi init` rewrites the
@@ -64,7 +80,7 @@ launcher; run from a checkout, `<root>` is the absolute path to the
 | --- | --- | --- |
 | `lazykimi-run-ledger` | `node <root>/scripts/kimi-project-mcp.js run-ledger --project <project>` | Durable run records (9 tools) |
 | `lazykimi-verification` | `node <root>/scripts/kimi-project-mcp.js verification --project <project>` | Verification store and gates (7 tools) |
-| `lazykimi-status-dashboard` | `node <root>/scripts/kimi-project-mcp.js status-dashboard --project <project>` | Run status views plus the local dashboard service and producer-context copy (7 tools) |
+| `lazykimi-status-dashboard` | `node <root>/scripts/kimi-project-mcp.js status-dashboard --project <project>` | Run status views, local dashboard service, producer-context copy, project and visualize (8 tools) |
 | `lazykimi-context-graph` | `node <root>/scripts/kimi-project-mcp.js context-graph --project <project>` | Local relationship queries (5 tools) |
 | `lazykimi-code-intel` | `node <root>/scripts/kimi-project-mcp.js code-intel --project <project>` | Diagnostics/navigation helpers (5 tools) |
 | `lazykimi-docs` | `node <root>/scripts/kimi-project-mcp.js docs --project <project>` | Fixed-registry docs lookup (2 tools) |
@@ -76,8 +92,7 @@ Rules that travel with the spec:
   Kimi does not expand it; that is why the package ships the
   `__KIMI_PLUGIN_ROOT__` placeholder and rewrites it in `lazykimi init`.
 - The adapter requires an absolute project binding and validates it before
-  launching a server. Manifest stdio launches have no project binding and fail
-  closed. Host-provided plugin cwd and KIMI_PLUGIN_ROOT never select a project.
+  launching a server. Project configuration supplies that binding.
 - A connected server is a host observation: one at a time, confirmed in the
   host UI, before the next is added.
 

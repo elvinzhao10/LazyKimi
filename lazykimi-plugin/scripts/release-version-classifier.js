@@ -8,8 +8,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const RELEASE_VERSION = '1.4.1';
-const PREVIOUS_VERSIONS = ['0.2.0', '0.3.0', '1.3.4', '1.3.5'];
+const RELEASE_VERSION = '2.0.0';
+const PREVIOUS_VERSIONS = ['1.4.2', '0.2.0', '0.3.0', '1.3.4', '1.3.5'];
 const VERSION_JSON_PATHS = [
   ["lazykimi-plugin/contracts/lazykimi-machine-status.v2.schema.json", ["properties", "version", "const"]],
   ['lazykimi-plugin/kimi.plugin.json', ['version']],
@@ -113,7 +113,7 @@ function classify(root) {
       if (!/(?:^|\/)(?:test|tests|docs\/history)\//.test(relativePath)
         && !/platform-status-\d{4}-\d{2}-\d{2}\.md$/.test(relativePath)
         && /\bcurrent\b/i.test(line) && /\b(?:release|version)\b/i.test(line)) {
-        const versions = line.match(/1\.\d+\.\d+/g) || [];
+        const versions = line.match(/[12]\.\d+\.\d+/g) || [];
         if (versions.some(version => version !== RELEASE_VERSION)) {
           failures.push(`CURRENT_VERSION_DRIFT_TEXT ${relativePath}:${index + 1}`);
           return;

@@ -70,13 +70,13 @@ import sys
 root = os.path.realpath(sys.argv[1])
 failed = False
 
-EXPECTED_SKILLS = 19
+EXPECTED_SKILLS = 20
 EXPECTED_COMMANDS = 20
 EXPECTED_AGENTS = 13
 EXPECTED_HOOK_EVENTS = 19
 EXPECTED_MCP_SERVERS = 6
-EXPECTED_MCP_TOOLS = 35
-EXPECTED_VERSION = "1.4.1"
+EXPECTED_MCP_TOOLS = 36
+EXPECTED_VERSION = "2.0.0"
 KIMI_HOOK_EVENTS = {
     "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse",
     "PostToolUseFailure", "Stop", "SubagentStop", "SubagentStart",
@@ -290,13 +290,8 @@ if manifest is not None:
             result("FAIL", "plugin manifest hooks", detail)
         else:
             result("PASS", "plugin manifest hooks", f"{len(events)}/{EXPECTED_HOOK_EVENTS} inline Kimi hook events")
-    if "mcpServers" in manifest:
-        raw = manifest["mcpServers"]
-        count = len(raw) if isinstance(raw, dict) else -1
-        result("PASS" if count == EXPECTED_MCP_SERVERS else "FAIL",
-               "plugin manifest mcpServers", f"{count}/{EXPECTED_MCP_SERVERS} inline servers")
-    else:
-        result("FAIL", "plugin manifest mcpServers", "expected the 6 inline mcpServers")
+    result("FAIL" if "mcpServers" in manifest else "PASS",
+           "plugin manifest MCP boundary", "register project MCP servers through .kimi-code/mcp.json")
 
 if override_marketplace:
     marketplace = load_json(override_marketplace, "marketplace metadata (override)")
@@ -390,7 +385,7 @@ if mcp is not None:
     else:
         result("FAIL", "MCP typed profile contract", profile_check.stderr.strip() or "profile validation failed")
 
-# Tool surface: 35 tools derived from the canonical declaration table in
+# Tool surface: 36 tools derived from the canonical declaration table in
 # src/lib/mcp-validation.ts (generated counts from canonical files; the live
 # handshake stays owned by lazykimi-mcp-test.sh).
 tool_surface_path = os.path.join(root, "src", "lib", "mcp-validation.ts")

@@ -9,7 +9,7 @@
 # evidence-reminder (additionalContext) when it did not; also records the
 # stop in the active run's ledger.
 #
-# Kimi output contract: print EITHER strict JSON ({"additionalContext": ...})
+# Kimi output contract: print EITHER strict JSON ({"hookSpecificOutput": {"additionalContext": ...}})
 # OR nothing on stdout; diagnostics to stderr. Advisory only — ALWAYS exits 0.
 set -uo pipefail
 
@@ -18,10 +18,9 @@ hook_read_input || exit 0
 [ -s "$HOOK_INPUT_FILE" ] || exit 0
 CWD=$(cat "$HOOK_INPUT_FILE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('cwd',''))" 2>/dev/null || echo "")
 [ -n "$CWD" ] || CWD="$PWD"
-PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PLUGIN_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-AGENT_TYPE=$(cat "$HOOK_INPUT_FILE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('agent_type','') or d.get('agent_type_name','') or '')" 2>/dev/null || true)
-LAST_MSG=$(cat "$HOOK_INPUT_FILE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('last_assistant_message',''))" 2>/dev/null || true)
+AGENT_TYPE=$(python3 -I "$PLUGIN_ROOT/hooks/subagent-event.py" SubagentStop <"$HOOK_INPUT_FILE" 2>/dev/null || true)
 
 # Ledger record (best-effort, transactional via the state scripts).
 RID=$(CWD="$CWD" bash "$PLUGIN_ROOT/scripts/state/latest-run.sh" 2>/dev/null || true)
@@ -35,6 +34,7 @@ case "$AGENT_TYPE" in
   *implementer*|*coder*|*qa-executor*) ;;
   *) exit 0 ;;
 esac
+LAST_MSG=$(python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('last_assistant_message') or d.get('response') or '')" <"$HOOK_INPUT_FILE" 2>/dev/null || true)
 [ -n "$LAST_MSG" ] || { echo '[LazyKimi] SubagentStop: implementer output empty — no evidence recorded.' >&2; exit 0; }
 
 EV_PATH=$(printf '%s' "$LAST_MSG" | python3 -c "import sys,re; m=re.search(r'EVIDENCE_RECORDED:\s*(\S+)', sys.stdin.read()); print(m.group(1) if m else '')" 2>/dev/null || true)
@@ -50,7 +50,7 @@ else
 fi
 
 if [ -n "$REMINDER" ]; then
-    printf '%s' "$REMINDER" | python3 -c 'import json,sys; print(json.dumps({"additionalContext": sys.stdin.read()}))'
+    printf '%s' "$REMINDER" | python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput": {"additionalContext": sys.stdin.read()}}))'
 fi
 
 exit 0

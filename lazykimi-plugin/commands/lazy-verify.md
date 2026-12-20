@@ -3,7 +3,7 @@ description: "Run LazyKimi verification checks using the verification MCP tools.
 argument-hint: "[run_id] [--gate <gate_name>]"
 ---
 
-Use the `lazykimi-verification` MCP server for this request (declared inline in `kimi.plugin.json` on the manifest route, or in `.kimi-code/mcp.json` on the project route).
+Use the `lazykimi-verification` MCP server configured in the trusted workspace’s `.kimi-code/mcp.json`.
 
 $ARGUMENTS
 

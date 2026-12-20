@@ -45,15 +45,16 @@ quietly becoming unreviewed implementation.
 
 | Mode | When to invoke | Owner | Output |
 | --- | --- | --- | --- |
-| `/swarm <task>` | Explore phase (parallel explorer + librarian + context-miner); parallel independent task implementation; parallel review lanes | Orchestrator dispatches | Heartbeat markers and deliverables under `.lazykimi/team/members/<id>/` |
+| `/swarm <task>` | Independent items that share a task shape | User enables Swarm, then the lead dispatches | Native worker IDs and results, plus the task's requested artifacts |
 | `/goal <objective>` | Implement phase when the work is a single large objective rather than a checklist | Orchestrator oversees | Full Explore -> Plan -> Implement -> Verify -> QA loop; context-indexer reconstructs on resumption |
 | `/plan on` / `/plan off` | Plan phase; turn off before Implement | Orchestrator selects host mode | Read-only profiles return plans; the authorized caller persists their artifacts |
 | `/yolo` | (optional) User explicitly accepts risk of skipping approval prompts | User-initiated | Faster execution with reduced gate friction |
 | `/auto` | (optional) Automatic tool execution following host permission policy | User-initiated | Host-governed tool automation |
 
-The orchestrator decides when to invoke each mode based on the workflow phase
-and task shape. The reviewer and verifier may be invoked as peers inside a
-`/swarm` or as the closing checkpoint of a `/goal`.
+The lead adapts delegation to the workflow phase and task shape within
+the active mode. In Swarm, the lead can resume a worker by ID when its
+input changes. Use focused reviewers and verifiers where the task
+requires them.
 
 ## Command and skill inventory
 

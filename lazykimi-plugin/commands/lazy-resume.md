@@ -3,7 +3,7 @@ description: "Resume the latest active LazyKimi run using the run-ledger MCP too
 argument-hint: "[run_id]"
 ---
 
-Use the `lazykimi-run-ledger` MCP server for this request (declared inline in `kimi.plugin.json` on the manifest route, or in `.kimi-code/mcp.json` on the project route).
+Use the `lazykimi-run-ledger` MCP server configured in the trusted workspace’s `.kimi-code/mcp.json`.
 
 $ARGUMENTS
 

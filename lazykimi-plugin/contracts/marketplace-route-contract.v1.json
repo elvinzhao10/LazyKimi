@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.4.1",
+  "version": "2.0.0",
   "identity": {
     "marketplace": "lazykimi",
     "owner": "LazyKimi",
@@ -9,7 +9,7 @@
   },
   "artifacts": {
     "lazykimi-plugin/marketplace.json": "8c808d29c676f2682e358f143445f41b95c12208e35e4618da95148f575ecc75",
-    "lazykimi-plugin/kimi.plugin.json": "0febb248253bb3d3147d316c31238c82ea4d349ecf9c09cb283060cd74dfe99b"
+    "lazykimi-plugin/kimi.plugin.json": "c4dfab8d492c98a31f38014e607d76ee6466c0cb7254fdb1f2c04ab0d20165bf"
   },
   "routes": {
     "kimi-plugin-manifest": {
@@ -22,16 +22,15 @@
         "skills",
         "commands",
         "agents",
-        "hooks",
-        "mcpServers"
+        "hooks"
       ],
       "artifacts": [
         "lazykimi-plugin/marketplace.json",
         "lazykimi-plugin/kimi.plugin.json"
       ],
       "hook_events": 19,
-      "mcp_servers": 6,
-      "notes": "19 inline hooks (./hooks/<script>.sh) and 6 inline mcpServers (python3 ./mcp/<server>/server.py); sessionStart.skill = lazy-init-deep; always-orchestrated MCP profile (no env plumbing on this route)."
+      "mcp_servers": 0,
+      "notes": "19 inline hooks and an on-demand project-memory Skill. The managed plugin working directory cannot identify the active project. Register the six project MCP servers in the selected workspace."
     },
     "project-init-route": {
       "kind": "manual-project",
@@ -52,7 +51,7 @@
       ],
       "hook_events": 8,
       "mcp_servers": 6,
-      "notes": "The remaining 8 advisory hook events activate only through the plugin manifest route; init rewrites __KIMI_PLUGIN_ROOT__ to absolute paths and injects the MCP mode env stanza."
+      "notes": "The remaining 11 advisory hook events activate through the plugin manifest. The project MCP template resolves the plugin path, project path and MCP mode. To use only project MCP with the native manifest, merge the exported configuration into the trusted workspace without running hook setup."
     },
     "kimi-work-skills-fallback": {
       "kind": "recovery-secondary",
@@ -68,11 +67,11 @@
       ],
       "hook_events": 0,
       "mcp_servers": 0,
-      "notes": "Kimi Work has no plugin manifest support: no commands, no agents, no hooks, no sessionStart.skill; lazykimi-* MCP servers are added manually one at a time through the Kimi Work MCP configuration UI."
+      "notes": "This Skills-only recovery route copies no plugin manifest, commands, agents, or hooks; lazykimi-* MCP servers are added manually one at a time through the Kimi Work MCP configuration UI."
     }
   },
   "payload": {
-    "method": "Deterministic inventory: walk each payload root (.kimi-code/skills, commands, agents, hooks, mcp) recursively from the plugin root; reject symlinks and non-regular files; skip entries named .gitkeep, __pycache__ directories, and .pyc bytecode; include only regular files with st_nlink == 1. Record {path, sha256} per file with the POSIX path relative to lazykimi-plugin and sha256 over the file bytes. Append policy.files entries the same way. Sort records byte-wise (Buffer.compare) by path. file_count is the record count; inventory_sha256 is the SHA-256 of the UTF-8 JSON serialization of the sorted record array (JSON.stringify with default separators, no whitespace, insertion order = sorted path order). counts are derived from the canonical sources (skill directories, command markdown files, agent markdown files, hook scripts, and the mcpServers keys of kimi.plugin.json — mcp/ may also ship optional env-gated wrappers such as codegraph that are not declared servers) — never hand-maintained.",
+    "method": "Deterministic inventory: walk each payload root (.kimi-code/skills, commands, agents, hooks, mcp) recursively from the plugin root; reject symlinks and non-regular files; skip entries named .gitkeep, __pycache__ directories, and .pyc bytecode; include only regular files with st_nlink == 1. Record {path, sha256} per file with the POSIX path relative to lazykimi-plugin and sha256 over the file bytes. Append policy.files entries the same way. Sort records byte-wise (Buffer.compare) by path. file_count is the record count; inventory_sha256 is the SHA-256 of the UTF-8 JSON serialization of the sorted record array (JSON.stringify with default separators, no whitespace, insertion order = sorted path order). counts are derived from the canonical sources (skill directories, command markdown files, agent markdown files, hook scripts, and the mcpServers keys of .kimi-code/mcp.json — mcp/ may also ship optional env-gated wrappers such as codegraph that are not declared servers) — never hand-maintained.",
     "roots": [
       ".kimi-code/skills",
       "commands",
@@ -85,14 +84,14 @@
       "kimi.plugin.json"
     ],
     "counts": {
-      "skills": 19,
+      "skills": 20,
       "commands": 20,
       "agents": 13,
       "hook_events": 19,
       "mcp_servers": 6
     },
-    "file_count": 113,
-    "inventory_sha256": "04933d34c240045b1e33fbfe49ad1098c78dc6c6291783b21db00f96f69a8257"
+    "file_count": 116,
+    "inventory_sha256": "7d1a8e8d502b3b2f2b0101c785ee7103e3485eea2878830434bc2ee99192263b"
   },
   "default_routes": {
     "kimi": "kimi-plugin-manifest",

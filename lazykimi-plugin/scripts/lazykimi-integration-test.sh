@@ -67,15 +67,15 @@ else
   fail "doctor did not pass or did not report 19 hooks"
 fi
 
-# Step 5: load-check must report the v1.3.4 inventory: 19/19 skills, 20/20
+# Step 5: load-check must report the current inventory: 20/20 skills, 20/20
 # commands, 13/13 agents, 19/19 inline hook events, 6/6 MCP servers.
 if node "$CLI" load-check >"$TMP/load.out" 2>&1 \
-  && grep -q '19/19' "$TMP/load.out" \
-  && grep -q '20/20' "$TMP/load.out" \
+  && grep -q '20/20 skills' "$TMP/load.out" \
+  && grep -q '20/20 commands' "$TMP/load.out" \
   && grep -q '13/13' "$TMP/load.out" \
   && grep -q '19/19 hooks' "$TMP/load.out" \
   && grep -q '6/6 MCP' "$TMP/load.out"; then
-  pass "load-check reports 19/19 skills, 20/20 commands, 13/13 agents, 19/19 hooks, 6/6 MCP"
+  pass "load-check reports 20/20 skills, 20/20 commands, 13/13 agents, 19/19 hooks, 6/6 MCP"
 else
   cat "$TMP/load.out" >&2
   fail "load-check counts mismatch"

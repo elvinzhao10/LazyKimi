@@ -10,12 +10,29 @@ shell permission boundary remains enforced separately by hooks.
 
 The [plugin documentation](https://www.kimi.com/code/docs/kimi-code-cli/customization/plugins.html)
 binds stdio launch cwd to the managed plugin root. It does not supply the
-user's project directory. LazyKimi's manifest launchers therefore fail closed
-without binding. The supported project-init route writes absolute plugin and
-project paths into `kimi-project-mcp.js` arguments; the adapter validates the
-project before invoking the shared server. Neither plugin cwd nor host-global
-environment identifies a project. Concurrent projects have separate processes
-and state. Full native-host activation remains pending live observation.
+user's project directory. LazyKimi registers MCP through project configuration.
+Use `lazykimi mcp --json --project-root /absolute/path/to/project` with the
+native manifest, or `lazykimi init` to set up the standalone project route.
+Both resolve absolute plugin and project paths into `kimi-project-mcp.js`
+arguments. The adapter validates the project before invoking the shared server.
+Concurrent projects have separate processes and state. Full native-host
+activation requires a live observation.
+
+For a dashboard-only project setup, use
+`lazykimi mcp --dashboard-only --project-root /absolute/path/to/project`.
+The export has one local stdio entry. The server advertises and accepts
+only `dashboard_service`, and Kimi receives the same `enabledTools` allowlist.
+Kimi retains its usual
+on-demand loading behavior. Merge the entry into the intended project's
+`.kimi-code/mcp.json` and open a new trusted session.
+[Kimi MCP settings](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html)
+
+On Kimi CLI 2.10.0, a disposable project with a loopback test provider
+loaded the exported declaration and exposed only `dashboard_service`
+from this connector. With native deferred loading enabled, the default
+export required `select_tools` before the call. The `--eager-dashboard`
+option exposed the schema inline. Both routes returned `stopped` using
+the local test provider. Desktop activation still needs a signed-in test.
 
 `init` preserves unknown and modified files, merges receipt-owned MCP keys,
 and seeds only missing state. It records ownership for individual MCP keys,

@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0] — Release candidate
+
+- Visual project workspace for engineering, research and operations.
+- Adaptive native collaboration with structured, editable visualizations.
+- Updated setup, onboarding and release documentation.
+
+## [1.4.2] — Release candidate
+
+- Refined visual Canvas with editable metrics and multi-series trends.
+- Adaptive native collaboration and scoped verification; bounded worker observations.
+- Local release candidates pending publication.
+
 ## [1.4.1] — 2026-11-01
 
 Prepare the combined verification/history/scale release, align package/runtime versions, document current native app routes and preserve deferred live acceptance. Kimi Code CLI uses kimi.plugin.json and the native plugin manager. Code Desktop, VS Code/ACP and Kimi Work are distinct surfaces. Manifest MCP requires explicit project binding; the project route supplies bound MCP. Native Plan approval stays host-owned.

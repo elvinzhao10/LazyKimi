@@ -1,5 +1,22 @@
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
+import path from 'path';
+import { getPluginKimiCodeDir, getPluginRoot } from './paths';
 import { readJson, isObject } from './json';
+
+export const MCP_MODES: readonly string[] = ['direct', 'assisted', 'planned', 'orchestrated', 'long-horizon'];
+export const DEFAULT_MCP_MODE = 'orchestrated';
+
+export function readMcpTemplate(projectRoot?: string, mode = DEFAULT_MCP_MODE): unknown {
+  const template = readFileSync(path.join(getPluginKimiCodeDir(), 'mcp.json'), 'utf8');
+  if (projectRoot === undefined) return JSON.parse(template);
+  const parameters: Record<string, string> = {
+    __KIMI_PLUGIN_ROOT__: getPluginRoot(),
+    __KIMI_PROJECT_ROOT__: projectRoot,
+    __KIMI_MCP_MODE__: mode,
+  };
+  return JSON.parse(template.replace(/__KIMI_(PLUGIN_ROOT|PROJECT_ROOT|MCP_MODE)__/g,
+    placeholder => JSON.stringify(parameters[placeholder]).slice(1, -1)));
+}
 
 export const REQUIRED_MCP_SERVERS: readonly string[] = [
   'lazykimi-run-ledger',
@@ -27,8 +44,8 @@ function serverNameForCapability(capability: string): string {
 export const OPTIONAL_MCP_SERVERS: readonly string[] = OPTIONAL_CAPABILITY_NAMES.map(serverNameForCapability);
 
 // Family tool surface, updated in v1.4.1 from the v1.3.4 LazyZCode port:
-// the exact tool-name sets of the six declared servers, split 9/7/7/5/5/2
-// (35 tools total); status-dashboard gained `dashboard_service` and
+// the exact tool-name sets of the six declared servers, split 9/7/8/5/5/2
+// (36 tools total); status-dashboard gained `dashboard_service` and
 // `copy_task_context`, then the typed `project` tool over the vendored
 // project platform.
 // run-ledger/verification/status-dashboard are bash server.sh JSON-RPC loops
@@ -45,7 +62,7 @@ export const MCP_TOOL_SURFACE: Readonly<Record<string, readonly string[]>> = {
   ],
   'lazykimi-status-dashboard': [
     'show_run_status', 'show_task_graph', 'show_verification_matrix', 'show_pending_approvals',
-    'dashboard_service', 'copy_task_context', 'project',
+    'dashboard_service', 'copy_task_context', 'project', 'visualize',
   ],
   'lazykimi-context-graph': [
     'blast_radius', 'file_deps', 'symbol_search', 'symbol_refs', 'repo_overview',

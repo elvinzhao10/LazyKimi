@@ -3,7 +3,7 @@
 # package load-check, and summarize boulder / active-loop / active-run state.
 # Ported from the LazyZCode v1.3.4 hook semantics (family parity).
 #
-# Kimi output contract: print EITHER strict JSON ({"additionalContext": "..."})
+# Kimi output contract: print EITHER strict JSON ({"hookSpecificOutput": {"additionalContext": "..."}})
 # OR nothing on stdout; diagnostics go to stderr. This hook is advisory and
 # ALWAYS exits 0 — a degraded package must never break session startup.
 set -uo pipefail
@@ -13,13 +13,13 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/bounded-input.bash"
 hook_read_input || exit 0
 CWD=$(cat "$HOOK_INPUT_FILE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('cwd','.'))" 2>/dev/null || true)
 [ -n "$CWD" ] || CWD="$PWD"
-PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PLUGIN_ROOT="${LAZYKIMI_HOOK_RUNTIME_ROOT:-$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}"
 
 NOTES_FILE=$(mktemp "${TMPDIR:-/tmp}/lazykimi-session-start.XXXXXX")
 trap 'rm -f "$NOTES_FILE" "$HOOK_INPUT_FILE"' EXIT
 note() { printf '%s\n' "$1" >>"$NOTES_FILE"; }
 
-note "(LazyKimi v1.4.1): Session starting — checking project state..."
+note "(LazyKimi v2.0.0): Session starting — checking project state..."
 
 # --- Bootstrap the .lazykimi/ directory tree so skills/agents that read
 # plans/, context/, drafts/, rules/, ulw-loop/, or runs/ don't crash on a
@@ -117,53 +117,47 @@ fi
 
 # --- Active run summary (v1.4.1 run state under .lazykimi/runs/) ---
 RUNS_DIR="$CWD/.lazykimi/runs"
-if [ -d "$RUNS_DIR" ]; then
-    for run_dir in "$RUNS_DIR"/*/; do
-        state_file="${run_dir}state.json"
-        if [ -f "$state_file" ]; then
-            STATUS=$(python3 - "$state_file" <<'PY' 2>/dev/null || echo ""
-import json, sys
-try:
-    d = json.load(open(sys.argv[1]))
-except Exception:
-    raise SystemExit(1)
-print(d.get('status', ''))
-PY
-)
-            if [ "$STATUS" = "active" ] || [ "$STATUS" = "paused" ] || [ "$STATUS" = "executing" ] || [ "$STATUS" = "verifying" ] || [ "$STATUS" = "reviewing" ]; then
-                PLAN=$(python3 - "$state_file" <<'PY' 2>/dev/null || echo "unknown"
-import json, sys
-try:
-    d = json.load(open(sys.argv[1]))
-except Exception:
-    raise SystemExit(1)
-print(d.get('plan_name', d.get('run_id', '')))
-PY
-)
-                PROGRESS=$(python3 - "$state_file" <<'PY' 2>/dev/null || echo "?/?"
-import json, sys
-try:
-    d = json.load(open(sys.argv[1]))
-except Exception:
-    raise SystemExit(1)
-p = d.get('progress', {})
-print(f"{p.get('completed_checkboxes', p.get('completed', 0))}/{p.get('total_checkboxes', p.get('total', 0))}")
-PY
-)
-                note "(LazyKimi): Active run found: $PLAN (status: $STATUS, progress: $PROGRESS)"
-                note "(LazyKimi): Use the lazy-start-work workflow or ask to continue the planned work."
-                break
-            fi
-        fi
-    done
+run_dirs=("$RUNS_DIR"/*/)
+if [ -d "${run_dirs[0]:-}" ]; then
+    # Preserve shell glob ordering without starting a Python process per run.
+    ACTIVE_RUN=$(printf '%s\0' "${run_dirs[@]}" | python3 -c '
+import json, os, sys
+
+for raw_dir in sys.stdin.buffer.read().split(b"\0"):
+    if not raw_dir:
+        continue
+    state_file = os.path.join(os.fsdecode(raw_dir), "state.json")
+    if not os.path.isfile(state_file):
+        continue
+    try:
+        with open(state_file) as handle:
+            state = json.load(handle)
+        status = str(state.get("status", "")).rstrip("\n")
+    except (OSError, ValueError, AttributeError, RecursionError):
+        continue
+    if status not in ("active", "paused", "executing", "verifying", "reviewing"):
+        continue
+    plan = str(state.get("plan_name", state.get("run_id", ""))).rstrip("\n")
+    progress = state.get("progress", {})
+    try:
+        completed = progress.get("completed_checkboxes", progress.get("completed", 0))
+        total = progress.get("total_checkboxes", progress.get("total", 0))
+        progress_text = f"{completed}/{total}".rstrip("\n")
+    except AttributeError:
+        progress_text = "?/?"
+    print(f"(LazyKimi): Active run found: {plan} (status: {status}, progress: {progress_text})")
+    print("(LazyKimi): Use the lazy-start-work workflow or ask to continue the planned work.")
+    break
+' 2>/dev/null || true)
+    [ -n "$ACTIVE_RUN" ] && note "$ACTIVE_RUN"
 fi
 
-# --- Emit strict JSON only: {"additionalContext": "<summary text>"} ---
+# --- Emit strict JSON only: {"hookSpecificOutput": {"additionalContext": "<summary text>"}} ---
 NOTES="$(cat "$NOTES_FILE")" python3 - <<'PY'
 import json, os
 notes = os.environ.get('NOTES', '')
 if notes.strip():
-    print(json.dumps({"additionalContext": notes}))
+    print(json.dumps({"hookSpecificOutput": {"additionalContext": notes}}))
 PY
 
 exit 0

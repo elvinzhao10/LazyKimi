@@ -10,7 +10,7 @@ file: `## <section>` headings plus `| Verification Step | Command | Expected | A
 
 | Verification Step | Command | Expected | Artifact |
 | --- | --- | --- | --- |
-| MCP integration | `bash scripts/lazykimi-mcp-test.sh` | `MCP test: ALL PASS` (6 servers, 35 tools, state round-trip) | command output |
+| MCP integration | `bash scripts/lazykimi-mcp-test.sh` | `MCP test: ALL PASS` (6 servers, 36 tools, state round-trip) | command output |
 | MCP params robustness | `bash tests/v103-mcp-params-regression.sh` | Every server rejects malformed `tools/call` params without ending the session | command output |
 | MCP path boundary | `bash tests/v003-mcp-path-traversal-regression.sh` | Path escapes and symlink escapes are rejected | command output |
 | MCP SSRF boundary | `bash tests/v003-ssrf-boundary-regression.sh` and `bash tests/v001-ssrf-regression.sh` | Only fixed HTTPS registry URLs are fetched; hostile names produce no fetch | command output |
@@ -22,7 +22,7 @@ file: `## <section>` headings plus `| Verification Step | Command | Expected | A
 | Verification Step | Command | Expected | Artifact |
 | --- | --- | --- | --- |
 | Kimi Code CLI MCP connections | `/mcp` in a project with `lazykimi init` applied | Six `lazykimi-*` servers connect with rewritten absolute paths | host observation receipt |
-| Kimi plugin-manifest route | `/plugins marketplace <absolute-path-to-marketplace.json>` then selected plugin install | Observe skills, agents and hooks; unbound MCP launchers refuse until a supported project binding exists | host observation receipt |
+| Kimi plugin-manifest route | `/plugins marketplace <absolute-path-to-marketplace.json>` then selected plugin install | Observe skills, agents and hooks. Verify all project MCP connections in the trusted workspace | host observation receipt |
 | Kimi TOML hook route | `scripts/install-hooks.sh --project-root <absolute-project>` then restart | The 8 critical `[[hooks]]` entries fire; removal targets only that project's established hook ownership | host observation receipt |
 
 Host observation rows stay **documented-untested** until recorded through the

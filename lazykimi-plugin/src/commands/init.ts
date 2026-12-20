@@ -1,19 +1,13 @@
-import { existsSync, readdirSync, mkdirSync, copyFileSync, chmodSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, readdirSync, mkdirSync, copyFileSync, chmodSync, writeFileSync } from 'fs';
 import path from 'path';
 import { getPluginKimiCodeDir, getPluginAgentsDir, getPluginHooksDir, getPluginCommandsDir, getPluginContractsDir, getPluginToolingDir, getPluginRulesDir, getPluginRoot } from '../lib/paths';
 import { writeJson, readJson, isObject } from '../lib/json';
 import { writeReceipt, readReceipt, isFileModified, safeProjectPath, serverDigest, getReceiptPath } from '../lib/receipt';
 import type { Receipt } from '../lib/receipt';
+import { DEFAULT_MCP_MODE, MCP_MODES, readMcpTemplate } from '../lib/mcp-validation';
+import { EXPECTED_SKILLS, EXPECTED_AGENTS, EXPECTED_HOOKS, EXPECTED_MCP } from '../lib/release-inventory';
 
-const PLUGIN_VERSION = '1.4.1';
-const EXPECTED_SKILLS = 19;
-const EXPECTED_AGENTS = 13;
-const EXPECTED_HOOKS = 19;
-const EXPECTED_MCP = 6;
-
-// v1.3.4 MCP profile modes (mcp/profile-gate.sh server-selection table).
-const MCP_MODES: readonly string[] = ['direct', 'assisted', 'planned', 'orchestrated', 'long-horizon'];
-const DEFAULT_MCP_MODE = 'orchestrated';
+const PLUGIN_VERSION = '2.0.0';
 
 interface InitOptions {
   readonly dryRun: boolean;
@@ -161,12 +155,7 @@ export function rewriteMcpPaths(target: string, dryRun: boolean, actions: string
     actions.push(`rewrite mcp.json paths (__KIMI_PLUGIN_ROOT__ -> ${pluginRoot}; mode ${mcpMode})`);
     return owned;
   }
-  const raw = readFileSync(path.join(getPluginKimiCodeDir(), 'mcp.json'), 'utf-8');
-  const rewritten = raw
-    .replace(/__KIMI_PLUGIN_ROOT__/g, () => JSON.stringify(pluginRoot).slice(1, -1))
-    .replace(/__KIMI_MCP_MODE__/g, () => mcpMode ?? DEFAULT_MCP_MODE)
-    .replace(/__KIMI_PROJECT_ROOT__/g, () => JSON.stringify(target).slice(1, -1));
-  const template: unknown = JSON.parse(rewritten);
+  const template = readMcpTemplate(target, mcpMode ?? DEFAULT_MCP_MODE);
   let current: unknown = {};
   try { if (existsSync(mcpPath)) current = readJson(mcpPath); }
   catch (error) { if (error instanceof SyntaxError) { actions.push('preserve malformed mcp.json'); return owned; } throw error; }
@@ -287,7 +276,8 @@ export function run(args: string[]): number {
     console.log('');
     console.log(`Hooks: ${EXPECTED_HOOKS} hook scripts copied to .kimi-code/hooks/`);
     console.log('To activate hooks via config.toml (alternative to /plugins install), run:');
-    console.log(`  bash ${pluginRoot}/scripts/install-hooks.sh --project-root ${target}`);
+    const quote = (value: string): string => `'${value.replaceAll("'", `'"'"'`)}'`;
+    console.log(`  bash ${quote(path.join(pluginRoot, 'scripts/install-hooks.sh'))} --project-root ${quote(target)}`);
     console.log(`Or install as a plugin via /plugins install ${pluginRoot} (hooks auto-activate from manifest).`);
   }
 

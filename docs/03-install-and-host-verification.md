@@ -1,5 +1,32 @@
 # Package delivery
 
+## 2.0.0 installation and upgrade checklist
+
+[Host versions and observed compatibility](reference/host-status-2.0.0.md).
+
+1. Select the supported route for your installed Kimi Code client. Use official host documentation for account configuration.
+2. Select the checksummed versioned archive or immutable published source revision. Keep the previous package and its receipt for recovery.
+3. Follow the durable lifecycle and native plugin or connector instructions below for the selected host. Keep existing user configuration and project records.
+4. Start a fresh native session. Confirm the expected plugin or MCP connector is available. Open a disposable plan in the host browser using the returned local dashboard URL and access key.
+5. Confirm project identity and one real workflow. Package readiness, live connector discovery, hosted execution and native browser rendering are separate observations.
+
+### Install the versioned archive
+
+The [v2.0.0 release page](https://github.com/elvinzhao10/LazyKimi/releases/tag/v2.0.0) provides immutable assets once published. Download `lazykimi-v2.0.0.tar.gz` and `SHA256SUMS` from that release. Verify the archive entry in `SHA256SUMS` before extracting or installing. The commands below use the local host installation path; keep the extracted directory or package prefix while referenced. Use a disposable workspace/profile for initial acceptance. The durable GitHub-pinned lifecycle is described separately below.
+
+Extract the verified archive into a retained directory. For a dashboard-only trial, export the native project connector using the packaged CLI and a compatible Python interpreter:
+
+```sh
+LAZYKIMI_PYTHON="/absolute/path/to/python3.12" node "/absolute/path/to/extracted-release/lazykimi-plugin/dist/index.js" mcp --dashboard-only --project-root "/absolute/path/to/project"
+```
+
+Merge the returned entry into the project's `.kimi-code/mcp.json`. This export passed against the 2.0.0 candidate. For full plugin setup, the documented native interactive route is `/plugins install <absolute-plugin-directory>` in Kimi Code. The local 2.0.0 plugin also installed and appeared enabled in the isolated native CLI. Confirm full activation in your own fresh workspace.
+
+After installation, inspect the exact plugin or connector in the selected host, open a local dashboard on a sample workspace, and reload it. Use the corresponding host uninstall/remove operation to leave the disposable profile clean, and retain the previous archive for rollback.
+
+
+
+
 This page explains the deployment boundary in code terms. A plugin package
 contains files a host may load; it does not contain the host's session state,
 API keys, or connector process table.
@@ -47,12 +74,11 @@ revision before promotion; preserve the existing installation if that source
 is unavailable or fails integrity checks.
 
 For the durable lifecycle, use Node 24 (recommended), 22, or 20 for core
-compatibility, plus Git and Python 3.10+. Verify the official v1.4.0 release
-and select its source explicitly:
+compatibility, plus Git and Python 3.10+. After the official 2.0.0 tag is published, select and verify that release explicitly:
 
 ```bash
 node lazykimi-plugin/scripts/lazykimi-lifecycle.js onboard \
-  --source https://github.com/elvinzhao10/LazyKimi/tree/v1.4.0 \
+  --source https://github.com/elvinzhao10/LazyKimi/tree/v2.0.0 \
   --install-root <absolute-install-root> --project <absolute-project> --json
 ```
 

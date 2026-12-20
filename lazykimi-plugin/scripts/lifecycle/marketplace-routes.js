@@ -16,8 +16,8 @@ const PLUGIN_MANIFEST_ARTIFACT = `${PLUGIN_DIR}/kimi.plugin.json`;
 // Canonical payload components: manifest component field -> plugin-root-relative
 // target. Kimi's plugin manifest declares skills (project-route payload dir) and
 // commands as directory strings; agents are auto-discovered from ./agents and
-// hooks (19 events) and mcpServers (6 servers) are declared INLINE in the
-// manifest — the opposite of ZCode's hooks.json/.mcp.json layout.
+// hooks (19 events) are declared inline. The project MCP template binds
+// servers to the selected workspace.
 const PAYLOAD_COMPONENTS = Object.freeze({
   skills: '.kimi-code/skills',
   commands: 'commands',
@@ -26,7 +26,6 @@ const OPTIONAL_COMPONENTS = Object.freeze({
   agents: 'agents',
 });
 const INLINE_HOOK_EVENTS = 19;
-const INLINE_MCP_SERVERS = 6;
 
 function digest(bytes) {
   return crypto.createHash('sha256').update(bytes).digest('hex');
@@ -63,8 +62,7 @@ function declaredPaths(value) {
 }
 
 // Kimi plugin manifests may declare each directory component as a string or an
-// array of paths; accept both spellings and require the canonical target. Hooks
-// and mcpServers are inline manifest structures, not paths.
+// array of paths; accept both spellings and require the canonical target.
 function validateManifest(value, expectedVersion) {
   const manifest = value;
   const errorCode = manifest?.version === expectedVersion ? 'MARKETPLACE_IDENTITY_INVALID' : 'MARKETPLACE_VERSION_MISMATCH';
@@ -89,9 +87,8 @@ function validateManifest(value, expectedVersion) {
   if (!Array.isArray(manifest.hooks) || manifest.hooks.length !== INLINE_HOOK_EVENTS) {
     throw new LifecycleError(errorCode, `plugin manifest must declare ${INLINE_HOOK_EVENTS} inline hook events`);
   }
-  if (manifest.mcpServers === null || typeof manifest.mcpServers !== 'object' || Array.isArray(manifest.mcpServers)
-    || Object.keys(manifest.mcpServers).length !== INLINE_MCP_SERVERS) {
-    throw new LifecycleError(errorCode, `plugin manifest must declare ${INLINE_MCP_SERVERS} inline mcpServers`);
+  if (Object.hasOwn(manifest, 'mcpServers')) {
+    throw new LifecycleError(errorCode, 'project MCP servers must be configured in the project workspace');
   }
   for (const [component, target] of Object.entries(OPTIONAL_COMPONENTS)) {
     if (component in manifest) {

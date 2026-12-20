@@ -122,6 +122,38 @@ test('Given an isolated KIMI_CODE_HOME When hooks install and uninstall Then the
   assert.equal(fs.readFileSync(defaultConfig, 'utf8'), '# caller-owned default home\n');
 });
 
+test('Quoted hook paths are repaired once and uninstall preserves the next TOML table', t => {
+  const root = fs.realpathSync(fixture(t));
+  const project = path.join(root, `Team's "handover"`);
+  const init = run(root, ['init', '--target', project]);
+  assert.equal(init.status, 0, init.stderr || init.stdout);
+  const configDir = path.join(project, 'isolated-host');
+  const config = path.join(configDir, 'config.toml');
+  fs.mkdirSync(configDir);
+  const script = path.join(project, '.kimi-code/hooks/session-start.sh');
+  const stop = path.join(project, '.kimi-code/hooks/stop-gate.sh');
+  const previousStop = 'bash ' + "'" + stop.replaceAll("'", `'"'"'`) + "'";
+  fs.writeFileSync(config, `[[hooks]]\nevent = "SessionStart"\ncommand = "bash ${script}"\ntimeout = 10\n`
+    + `\n[[hooks]]\nevent = "Stop"\ncommand = ${JSON.stringify(previousStop)}\ntimeout = 10\n`);
+  const installer = path.resolve(__dirname, '../scripts/install-hooks.sh');
+  const install = () => spawnSync('bash', [installer, '--project-root', project], {
+    encoding: 'utf8', timeout: 30000, env: { ...process.env, HOME: project, KIMI_CODE_HOME: configDir },
+  });
+  const result = install();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /2 repaired/);
+  const installed = fs.readFileSync(config, 'utf8');
+  assert.equal((installed.match(/^\[\[hooks\]\]/gm) ?? []).length, 8);
+  assert.equal((installed.match(/^command = "LAZYKIMI_HOOK_RUNTIME_ROOT=/gm) ?? []).length, 3);
+  assert.equal(install().status, 0);
+  assert.equal(fs.readFileSync(config, 'utf8'), installed);
+  const foreign = '[loop_control]\nmax_steps_per_turn = 12\n';
+  fs.appendFileSync(config, foreign);
+  const removed = run(project, ['uninstall', '--soft', '--yes']);
+  assert.equal(removed.status, 0, removed.stderr);
+  assert.equal(fs.readFileSync(config, 'utf8'), foreign);
+});
+
 test('Given modified owned assets When sync refreshes its receipt Then uninstall still preserves the modifications and selected mode', t => {
   const root = fixture(t);
   assert.equal(run(root, ['init', '--mcp-mode', 'direct']).status, 0);
@@ -129,7 +161,7 @@ test('Given modified owned assets When sync refreshes its receipt Then uninstall
   fs.appendFileSync(file, '\nuser addition\n');
   const modified = fs.readFileSync(file, 'utf8');
   assert.equal(run(root, ['sync']).status, 0);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(root, '.kimi-code/.lazykimi-receipt.json'))).pluginVersion, '1.4.1');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, '.kimi-code/.lazykimi-receipt.json'))).pluginVersion, '2.0.0');
   const config = JSON.parse(fs.readFileSync(path.join(root, '.kimi-code/mcp.json')));
   assert.equal(config.mcpServers['lazykimi-run-ledger'].args.at(-1), 'direct');
   assert.equal(run(root, ['uninstall', '--yes']).status, 0);

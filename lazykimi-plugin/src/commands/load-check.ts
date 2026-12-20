@@ -2,12 +2,9 @@ import { existsSync, readdirSync } from 'fs';
 import path from 'path';
 import { getPluginKimiCodeDir, getPluginAgentsDir, getPluginHooksDir, getPluginRoot } from '../lib/paths';
 import { readJson, isObject } from '../lib/json';
+import { EXPECTED_SKILLS, EXPECTED_AGENTS, EXPECTED_HOOKS, EXPECTED_MCP } from '../lib/release-inventory';
 
-const PLUGIN_VERSION = '1.4.1';
-const EXPECTED_SKILLS = 19;
-const EXPECTED_AGENTS = 13;
-const EXPECTED_HOOKS = 19;
-const EXPECTED_MCP = 6;
+const PLUGIN_VERSION = '2.0.0';
 
 function countPluginSkills(): number {
   const skillsDir = path.join(getPluginKimiCodeDir(), 'skills');

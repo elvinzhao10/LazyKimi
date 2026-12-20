@@ -2,7 +2,10 @@
 
 ## OVERVIEW
 
-LazyKimi is the Kimi-native member of the LazySeries evidence-gated agent workflow family (at parity with LazyZCode v1.4.1). It runs the thirteen family role agents on Kimi Code CLI's three built-in sub-agent channels (`coder`, `explore`, `plan`) plus the top-level main session, preserving the Explore -> Plan -> Implement -> Verify -> Review loop, the DoneClaim -> independent verification -> completion contract, and the five-agent ALL-MUST-PASS review panel. The harness is driven by the `lazykimi` CLI and the Kimi-native `/swarm`, `/goal`, and `/plan` modes; state lives under `.lazykimi/`, configuration under `.kimi-code/`.
+LazyKimi routes clear work directly. Plan unresolved decisions and use native
+collaboration for independently checkable outcomes. Tracked LazyKimi runs
+use the applicable evidence and completion contracts. State lives under
+`.lazykimi/` and project configuration under `.kimi-code/`.
 
 ## AGENT ROLE CATALOG
 
@@ -28,23 +31,27 @@ LazyKimi is the Kimi-native member of the LazySeries evidence-gated agent workfl
 - **`explore` sub-agent**: explorer (codebase search), librarian (external research + memory), context-miner (context-mining review lane). All read-only for product code.
 - **`plan` sub-agent**: planner (plan author), context-indexer (context index build/refresh). Read-only over the repository; plan artifacts land under `.lazykimi/`.
 - **Main session**: orchestrator (root coordinator), verifier, reviewer, security-auditor, gate-reviewer (judgment roles run as main-session peers to preserve separation between orchestration and judgment).
-- **Review panel (ALL-MUST-PASS)**: verifier (Goal Verifier), qa-executor (QA Executor), reviewer (Code Reviewer), security-auditor (Security Auditor), context-miner (Context Miner).
+- **Required review panel when selected**: verifier (Goal Verifier), qa-executor (QA Executor), reviewer (Code Reviewer), security-auditor (Security Auditor), context-miner (Context Miner).
 
 ## WORKFLOW PHASES
 
-LazyKimi follows the canonical evidence-gated loop. Each phase has a primary owner; the orchestrator steers transitions.
+Select the route from the outcome, dependencies, risk, and approval
+requirements. Read the material needed for the task. Use the planning workflow
+when requested or when unsettled decisions require agreement. In an approved
+plan, run ready outcomes with distinct ownership together when the host allows
+it. Reconcile completed and blocked outcomes against their own evidence.
+Use `lazy-collaborate` for native scheduling and targeted peer handoffs.
 
-1. **Explore (init-deep)** — `lazykimi init-deep` or `/swarm` with parallel explorer + librarian + context-indexer instances. Owner: orchestrator dispatching `explore` sub-agents. Output: hierarchical repo understanding, prior state reconstruction (context-indexer), external citations (librarian).
-2. **Plan (ulw-plan)** — `lazykimi ulw-plan` or `/plan on` then `plan` sub-agent. Owner: planner. The reviewer's gap-analysis mode runs as pre-plan risk analysis; its executability mode runs as plan-acceptance review. Output: ONE plan file at `.lazykimi/plans/<slug>.md`.
-3. **Implement (start-work)** — `lazykimi start-work` or `/goal <objective>` for autonomous execution. Owner: implementer (per-task) via the `coder` sub-agent. Boulder state advances one task at a time. Output: changed files, commits, per-task evidence.
-4. **Verify (verifier)** — `lazykimi verify` or verifier invocation. Owner: verifier. Independent DoneClaim verification plus the review panel. Output: confirmed / false-positive / needs-fix / needs-human-review verdicts with evidence.
-5. **Review (reviewer)** — `lazykimi review-work`. Owner: reviewer (post-implementation review and plan-vs-implementation compliance) with security-auditor and context-miner lanes. Output: consolidated review report.
-6. **Librarian** — Memory update. Owner: Librarian. Updates AGENTS.md managed sections, parity ledger, command index. Output: `.lazykimi/evidence/` research findings and memory-update report.
-7. **Handoff** — `/lazy-handoff`. Owner: orchestrator. Produces a parseable handoff summary that lets the next session resume without re-discovery (context-indexer reconstructs it on resume).
+Review the changed output and exercise its real entry point when relevant.
+Reuse current evidence while the artifact, inputs, and scope match. Escalate
+verification for changed dependencies, new risk, or a required review gate.
+For a durable handoff, record the current objective, accepted references,
+changed decisions, and remaining work.
 
 ## EVIDENCE GATE REQUIREMENTS
 
-Every completion must pass the five-gate review panel (ALL-MUST-PASS). Gates are mandatory; the orchestrator cannot waive them. The gate-reviewer consolidates the panel and issues the final verdict.
+The five-gate panel applies to workflows that select it. Its required gates
+remain binding. The gate-reviewer consolidates the panel's verdict.
 
 | Gate | Name | Owner | Evidence Required |
 | --- | --- | --- | --- |
@@ -58,13 +65,14 @@ A failed gate blocks completion. The panel returns ITERATE (max 3 fixable issues
 
 ## KIMI-NATIVE MODE USAGE
 
-LazyKimi maps its workflow onto Kimi Code CLI's native modes:
-
-- **`/swarm <task>`** — Parallel execution. Use for the Explore phase (multiple explorer / librarian / context-indexer instances in parallel), for parallel task implementation when tasks are independent, or for parallel review (review panel lanes). Swarm members write heartbeat markers (`WORKING:` / `BLOCKED:`) and deliverable reports to `.lazykimi/team/members/<id>/`.
-- **`/goal <objective>`** — Persistent autonomous objective. Use for the Implement phase when the work is a single large objective rather than a checklist. The goal runs the full Explore -> Plan -> Implement -> Verify -> QA loop under the orchestrator's oversight. The context-indexer reconstructs state on goal resumption.
-- **`/plan on` / `/plan off`** — Plan mode toggle. Use to constrain the session to read-only + plan-file writes while the planner works. Turn off before entering the Implement phase.
-
-The orchestrator decides when to invoke each mode based on the workflow phase and task shape. Review-panel roles may be invoked as peers inside a `/swarm` or as the closing checkpoint of a `/goal`.
+- Use ordinary sessions for compact work, `/plan` for design/approval, and
+  `/goal <objective>` for a persistent outcome when the CLI offers these modes.
+- Use `/swarm` for distinct independent outputs when the current session
+  supports it. Delegate scoped work and return compact artifact references.
+- Use experimental Tower when explicitly enabled and appropriate to larger,
+  Git-backed coordination. Tower's survey, artifact, and build missions have
+  different acceptance and merge rules. Follow the host's approvals and mode
+  exclusivity. See the `lazy-collaborate` skill for the native route.
 
 ## STATE LOCATIONS
 
@@ -136,8 +144,8 @@ Setup: run `bash scripts/install-kimi-work.sh` to copy the 17 `lazy-*` skills in
 
 - Do not add hooks that block completion; use CLI/MCP gates instead.
 - Do not modify MCP declarations without package lifecycle verification.
-- Do not collapse planner and implementer into one agent — the five evidence gates depend on the separation.
-- Do not let the orchestrator approve its own work — the verifier is the independent authority.
-- Do not skip the Explore phase — never speculate about code not read.
+- Keep planning and implementation separate when the selected workflow requires separate owners.
+- Use the independent verifier when the workflow requires independent acceptance.
+- Read the source material that controls the decision.
 - Do not trust subagent self-reports without independent verification.
-- Do not declare completion without all five evidence gates PASS.
+- Satisfy every gate required by the selected workflow before claiming completion.

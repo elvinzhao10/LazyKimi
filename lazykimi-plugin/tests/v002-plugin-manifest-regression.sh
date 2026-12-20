@@ -17,10 +17,11 @@ node -e "JSON.parse(require('fs').readFileSync('${MANIFEST}','utf8'))" || fail "
 # 3. Required fields
 node -e "
 const m = require('${MANIFEST}');
-const required = ['name', 'version', 'description', 'author', 'interface', 'skills', 'mcpServers', 'hooks', 'commands'];
+const required = ['name', 'version', 'description', 'author', 'interface', 'skills', 'hooks', 'commands'];
 for (const f of required) {
   if (!(f in m)) { console.error('missing field: ' + f); process.exit(1); }
 }
+if ('mcpServers' in m) { console.error('project MCP must be bound through .kimi-code/mcp.json'); process.exit(1); }
 if (!m.interface.displayName) { console.error('missing interface.displayName'); process.exit(1); }
 " || fail "manifest missing required fields"
 

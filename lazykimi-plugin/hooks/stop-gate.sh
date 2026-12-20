@@ -4,7 +4,7 @@
 #
 # Reads completion status via the launcher (scripts/completion-assessment.js)
 # when resolvable, otherwise falls back to reading .lazykimi state directly
-# (active run + unchecked plan checkboxes). Emits {"additionalContext": ...}.
+# (active run + unchecked plan checkboxes). Emits {"hookSpecificOutput": {"additionalContext": ...}}.
 #
 # Kimi output contract: print EITHER strict JSON OR nothing on stdout.
 # ADVISORY — ALWAYS exits 0. This hook never blocks Stop, it only reminds.
@@ -14,27 +14,35 @@ set -uo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/bounded-input.bash"
 hook_read_input || exit 0
 
-# --- Context pressure detection: pass through gracefully ---
-for marker in "context compacted" "context_length_exceeded" "skill descriptions were shortened" "context_too_large"; do
-    if grep -qi "$marker" "$HOOK_INPUT_FILE"; then
-        exit 0
-    fi
-done
-
-# --- Stop hook active guard: don't re-remind (prevents loops) ---
-STOP_ACTIVE=$(cat "$HOOK_INPUT_FILE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('stop_hook_active',''))" 2>/dev/null || echo "")
-if [ "$STOP_ACTIVE" = "True" ] || [ "$STOP_ACTIVE" = "true" ]; then
-    exit 0
-fi
-
-CWD=$(cat "$HOOK_INPUT_FILE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('cwd',''))" 2>/dev/null || echo "")
-[ -n "$CWD" ] || CWD="$PWD"
-PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Skip continuation callbacks and context-pressure exits before read-side work.
+CWD=$(python3 -c '
+import json, os, sys
+try:
+    text = sys.stdin.read()
+    event = json.loads(text)
+except (ValueError, RecursionError):
+    sys.exit(1)
+if not isinstance(event, dict):
+    sys.exit(1)
+if any(event.get(key) in (True, "true", "True") for key in ("stopHookActive", "stop_hook_active")):
+    sys.exit(1)
+text_lower = text.lower()
+if any(marker in text_lower for marker in (
+    "context compacted", "context_length_exceeded", "skill descriptions were shortened", "context_too_large",
+)):
+    sys.exit(1)
+cwd = event.get("cwd")
+print(cwd if isinstance(cwd, str) and cwd else os.getcwd())
+' <"$HOOK_INPUT_FILE") || exit 0
+PLUGIN_ROOT="${LAZYKIMI_HOOK_RUNTIME_ROOT:-$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}"
 
 REMINDER=""
 
-# --- Preferred path: completion status via the launcher ---
-if [ -f "$PLUGIN_ROOT/scripts/completion-assessment.js" ] && command -v node >/dev/null 2>&1; then
+# An absent authority always falls back to plan state. Avoid starting Node
+# for it, but keep the launcher authoritative when an entry is present.
+AUTHORITY="$CWD/.lazykimi/completion-authority.json"
+if { [ -e "$AUTHORITY" ] || [ -L "$AUTHORITY" ]; } &&
+   [ -f "$PLUGIN_ROOT/scripts/completion-assessment.js" ] && command -v node >/dev/null 2>&1; then
     ASSESSMENT=$(node "$PLUGIN_ROOT/scripts/completion-assessment.js" --root "$CWD" 2>/dev/null || true)
     if [ -n "$ASSESSMENT" ]; then
         REMINDER=$(printf '%s' "$ASSESSMENT" | python3 -c '
@@ -61,7 +69,7 @@ print(
         if [ "$LAUNCHER_STATUS" = "0" ]; then
             # ready, or a reminder was produced
             if [ -n "$REMINDER" ]; then
-                printf '%s' "$REMINDER" | python3 -c 'import json,sys; print(json.dumps({"additionalContext": sys.stdin.read()}))'
+                printf '%s' "$REMINDER" | python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput": {"additionalContext": sys.stdin.read()}}))'
             fi
             exit 0
         fi
@@ -155,6 +163,6 @@ PLAN_NAME=$(basename "$PLAN_PATH" .md)
 
 REMINDER="[LazyKimi] Completion gate: $REMAINING unfinished task(s) in plan \`$PLAN_NAME\`. Next: $NEXT_TASK. Do not claim completion without verification. Use the lazy-start-work workflow for $PLAN_NAME to continue the planned work."
 
-# --- Emit strict JSON only: {"additionalContext": "<reminder>"} ---
-printf '%s' "$REMINDER" | python3 -c 'import json,sys; print(json.dumps({"additionalContext": sys.stdin.read()}))'
+# --- Emit strict JSON only: {"hookSpecificOutput": {"additionalContext": "<reminder>"}} ---
+printf '%s' "$REMINDER" | python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput": {"additionalContext": sys.stdin.read()}}))'
 exit 0

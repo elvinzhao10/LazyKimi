@@ -23,9 +23,9 @@ Copies LazyKimi skills (lazy-* directories) from
 into the detected Kimi Work skills directory.
 
 This helper imports only skills. Kimi Work supports full plugins; LazyKimi's
-full-plugin route remains experimental pending live proof. Configure local MCP
-servers manually through Kimi Work's MCP configuration UI
-(see docs/11-kimi-work-setup.md for the 6 server commands).
+full-plugin route remains experimental pending live proof. Configure any local
+MCP connectors you need through Kimi Work's MCP UI
+(see docs/11-kimi-work-setup.md for project-bound commands).
 
 Idempotent: skills with identical SKILL.md content are skipped.
 
@@ -101,17 +101,18 @@ done
 echo ""
 echo "Done: ${copied} copied, ${skipped} skipped."
 echo ""
-echo "Manual MCP setup required (Kimi Work does not auto-load .kimi-code/mcp.json)."
-echo "Add each of these 6 MCP servers through Kimi Work's MCP configuration UI:"
+echo "Configure a project-bound local MCP connector in Kimi Work."
+echo "For dashboard access, set the command to node with these arguments:"
+printf '  "%s" status-dashboard --project "<absolute-project>" --dashboard-only\n' \
+  "${PROJECT_ROOT}/scripts/kimi-project-mcp.js"
+echo "For additional capabilities, configure only the servers you need:"
 echo ""
-# Print the 6 server.sh paths from mcp.json
-PLUGIN_ROOT="${PROJECT_ROOT}"
 for server in run-ledger verification status-dashboard context-graph code-intel docs; do
-  echo "  lazykimi-${server}:  bash ${PLUGIN_ROOT}/mcp/${server}/server.sh"
+  printf '  lazykimi-%s: node "%s" %s --project "<absolute-project>" --mode orchestrated\n' \
+    "${server}" "${PROJECT_ROOT}/scripts/kimi-project-mcp.js" "${server}"
 done
 echo ""
 echo "Limitations:"
-echo "  - No plugin manifest support (no hooks, no sessionStart.skill)."
-echo "  - Only skills are imported."
+echo "  - This fallback imports Skills only. Use Kimi Work Personal Plugins for full plugins."
 echo ""
 echo "Restart Kimi Work to activate imported skills."

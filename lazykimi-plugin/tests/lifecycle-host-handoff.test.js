@@ -59,7 +59,7 @@ function fixture() {
   fs.mkdirSync(projectRoot);
   const paths = prepareProductRoot({ installRoot, product: 'LazyKimi' });
   const commitSha = 'a'.repeat(40);
-  const staged = stageRelease(paths, { sourceRoot, version: '1.4.1', commitSha });
+  const staged = stageRelease(paths, { sourceRoot, version: '2.0.0', commitSha });
   const promoted = promoteRelease(paths, {
     ...staged,
     commitSha,
@@ -67,7 +67,7 @@ function fixture() {
     manifestRelativePath: 'lazykimi-plugin/kimi.plugin.json',
     origin: ORIGIN,
     runtimePath: process.execPath,
-    version: '1.4.1',
+    version: '2.0.0',
   });
   return { installRoot, paths, projectRoot, promoted, sandbox, sourceRoot };
 }
@@ -88,7 +88,7 @@ function kimiReceipt(f, overrides = {}) {
         path.join(f.paths.releases, f.promoted.releaseId, 'lazykimi-plugin', 'kimi.plugin.json'),
       )).digest('hex'),
       plugin: 'lazykimi',
-      version: '1.4.1',
+      version: '2.0.0',
     },
     host: 'kimi',
     build: '5.2.6+fixture.17',
@@ -123,11 +123,14 @@ test('status renders receipt-verified Kimi and Kimi handoffs without host mutati
   // Then: every route is namespaced, pending without observation, and never reads or changes private host state.
   assert.equal(kimi.host_handoff.namespace, 'lazykimi');
   assert.equal(kimi.host_handoff.route, 'kimi-plugin-manifest');
-  assert.equal(kimi.host_handoff.next_action.kind, 'gui');
-  assert.match(kimi.host_handoff.next_action.instruction, /Settings → Plugins → Create → Add marketplace/);
-  assert.match(kimi.host_handoff.next_action.instruction, /https:\/\/github\.com\/elvinzhao10\/LazyKimi/);
+  assert.equal(kimi.host_handoff.next_action.kind, 'cli');
+  assert.match(kimi.host_handoff.next_action.instruction, /In Kimi Code CLI, run \/plugins install/);
+  assert.ok(kimi.host_handoff.next_action.instruction.includes(path.dirname(kimi.host_handoff.expected_artifacts.marketplace)));
   assert.doesNotMatch(kimi.host_handoff.next_action.instruction, /then install|start a fresh session/);
   assert.equal(kimi.host_handoff.host_mutation, 'none');
+  const { config_path: configPath, export_args: exportArgs } = kimi.host_handoff.project_mcp;
+  assert.deepEqual(exportArgs.slice(0, 3), ['mcp', '--json', '--project-root']);
+  assert.equal(configPath, path.join(exportArgs[3], '.kimi-code', 'mcp.json'));
   assert.equal(kimi.host_readiness.status, 'pending');
   assert.deepEqual(fallback.host_handoff.manual_mcp.connectors.map((item) => item.name), SERVERS);
   assert.deepEqual(fallback.host_handoff.degraded.excludes, ['commands', 'agents', 'hooks']);

@@ -10,10 +10,13 @@ const servers = new Set(['run-ledger', 'verification', 'status-dashboard', 'cont
 const modes = new Set(['direct', 'assisted', 'planned', 'orchestrated', 'long-horizon']);
 
 function main(args) {
-  const [server, projectFlag, project, modeFlag, mode = 'orchestrated'] = args;
+  const dashboardOnly = args.at(-1) === '--dashboard-only';
+  const binding = dashboardOnly ? args.slice(0, -1) : args;
+  const [server, projectFlag, project, modeFlag, mode = 'orchestrated'] = binding;
   const plugin = path.resolve(__dirname, '..');
   if (!servers.has(server) || projectFlag !== '--project' || !project || !path.isAbsolute(project)
-    || (modeFlag !== undefined && modeFlag !== '--mode') || !modes.has(mode) || args.length > 5) {
+    || (modeFlag !== undefined && (modeFlag !== '--mode' || binding.length !== 5))
+    || !modes.has(mode) || binding.length > 5 || (dashboardOnly && server !== 'status-dashboard')) {
     process.stderr.write('LazyKimi MCP: explicit project binding required; use lazykimi init --target <absolute-project> and the project MCP route. Managed plugin cwd is not a project.\n');
     return 2;
   }
@@ -24,7 +27,8 @@ function main(args) {
       process.stderr.write('LazyKimi MCP: unsafe project binding\n');
       return 2;
     }
-    const result = spawnSync('bash', [path.join(plugin, 'mcp', server, 'server.sh')], {
+    const launcher = path.join(plugin, 'mcp', server, 'server.sh');
+    const result = spawnSync('bash', dashboardOnly ? [launcher, '--dashboard-only'] : [launcher], {
       cwd: real, env: { ...process.env, CWD: real, LAZYKIMI_MCP_MODE: mode }, stdio: 'inherit',
     });
     if (result.error) { process.stderr.write(`${result.error.message}\n`); return 2; }

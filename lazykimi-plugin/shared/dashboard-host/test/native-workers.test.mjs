@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { authorityFor } from '../service-adapter.mjs';
+import { plugin, processCall } from './fixture.mjs';
+
+test('Kimi native name-only child events remain role observations with no active run', async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'kimi-worker-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, '.lazykimi'));
+  const input = { session_id: 'session_1', cwd: root, agent_name: 'explorer' };
+  const invoke = (name, event) => processCall(['bash', join(plugin, 'hooks', name)], JSON.stringify({ ...input, ...event }));
+  const read = async () => (await authorityFor({}).readProjectTelemetry(
+    { projectRoot: root }, 'test:telemetry', { project_id: 'project:kimi', revision: 1 })).native_workers;
+  const started = await invoke('subagent-start.sh', { hook_event_name: 'SubagentStart', prompt: 'private-prompt' });
+  assert.equal(started.code, 0);
+  assert.equal(started.stdout, '');
+  assert.equal((await read()).role_observations[0].last_event, 'SubagentStart');
+  const stopped = await invoke('subagent-stop.sh', { hook_event_name: 'SubagentStop', response: 'private-response' });
+  assert.equal(stopped.stdout, '');
+  const history = await read();
+  assert.equal(history.total, 0);
+  assert.equal(history.role_total, 1);
+  assert.equal(history.role_observations[0].last_event, 'SubagentStop');
+  assert.equal(history.role_observations[0].agent_type, 'explorer');
+  const ledger = join(root, '.lazykimi/native-subagent-events.jsonl');
+  assert.doesNotMatch(await readFile(ledger, 'utf8'), /private-/);
+  await writeFile(ledger, 'x'.repeat(1024 * 1024 + 16) + '\n');
+  await invoke('subagent-start.sh', { hook_event_name: 'SubagentStart', agent_name: 'context-miner' });
+  assert.equal((await read()).role_observations[0].agent_type, 'context-miner');
+  await rm(ledger);
+  const target = join(root, 'sentinel');
+  await writeFile(target, 'sentinel');
+  await symlink(target, ledger);
+  const reminder = await invoke('subagent-stop.sh', { hook_event_name: 'SubagentStop', agent_name: 'implementer', response: 'missing' });
+  assert.match(JSON.parse(reminder.stdout).hookSpecificOutput.additionalContext, /EVIDENCE_RECORDED/);
+  assert.equal(await readFile(target, 'utf8'), 'sentinel');
+  assert.equal((await read()).state, 'unavailable');
+});

@@ -1,7 +1,9 @@
 ---
-description: Post-implementation reviewer protocol
+description: "Review a completed deliverable against its goal and evidence. Start with one independent reviewer and add specialists for material risks."
 ---
 
-Invoke the `lazy-reviewer` skill to run the post-implementation review across goal verification, code quality, security, QA execution, and context mining.
+# /lazy-review-work
 
 Usage: `/lazy-review-work [branch or diff range]`
+
+Use the [lazy-review-work skill](../.kimi-code/skills/lazy-review-work/SKILL.md) for the supplied scope or the active work. Reuse current evidence and add a specialist only when the review requires one.

@@ -140,7 +140,7 @@ assert len(marketplace.get("plugins", [])) == 1, "marketplace must expose exactl
 entry = marketplace["plugins"][0]
 assert entry["id"] == manifest["name"] == "lazykimi", "marketplace entry id must match the manifest name"
 assert entry["source"] == "./", "marketplace entry must point at the plugin root"
-assert manifest["version"] == contract["version"] == "1.4.1", "manifest and contract versions must agree"
+assert manifest["version"] == contract["version"] == "2.0.0", "manifest and contract versions must agree"
 
 for relative, expected in contract["artifacts"].items():
     artifact = repository_root / relative
@@ -190,6 +190,8 @@ copy_publication_fixture() {
     mkdir -p "$fixture_root/lazykimi-plugin/docs"
     cp -RL "$PLUGIN_ROOT/docs/." "$fixture_root/lazykimi-plugin/docs/"
     cp -R "$REPOSITORY_ROOT/docs" "$fixture_root/docs"
+    mkdir -p "$fixture_root/lazykimi-plugin/shared/dashboard"
+    cp "$REPOSITORY_ROOT/lazykimi-plugin/shared/dashboard/VISUALIZATIONS.md" "$fixture_root/lazykimi-plugin/shared/dashboard/VISUALIZATIONS.md"
     cp "$REPOSITORY_ROOT/README.md" "$REPOSITORY_ROOT/AGENTS.md" "$REPOSITORY_ROOT/CONTRIBUTING.md" \
         "$REPOSITORY_ROOT/SECURITY.md" "$REPOSITORY_ROOT/RELEASE_NOTES.md" \
         "$REPOSITORY_ROOT/lazykimi-evaluation.md" "$fixture_root/"

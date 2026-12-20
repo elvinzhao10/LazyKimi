@@ -1,7 +1,8 @@
 ---
-description: Execute a family work plan one checkbox at a time
+description: "Execute or resume an approved work plan using the lightest route that preserves its verification and approval requirements."
 ---
 
-Invoke the `lazy-start-work` skill to execute a staged work plan one task at a time with Boulder state and the five evidence gates.
+Use [lazy-start-work](../.kimi-code/skills/lazy-start-work/SKILL.md) to select the
+execution route and apply the approved plan's acceptance criteria.
 
-Usage: `/lazy-start-work [plan-slug]`
+Usage: `/lazy-start-work [plan-name]`

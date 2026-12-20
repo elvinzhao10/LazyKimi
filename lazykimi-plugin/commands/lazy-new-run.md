@@ -3,7 +3,7 @@ description: "Create a new LazyKimi run using the run-ledger MCP tools."
 argument-hint: "<objective> [--plan <plan_file>]"
 ---
 
-Use the `lazykimi-run-ledger` MCP server for this request (declared inline in `kimi.plugin.json` on the manifest route, or in `.kimi-code/mcp.json` on the project route).
+Use the `lazykimi-run-ledger` MCP server configured in the trusted workspace’s `.kimi-code/mcp.json`.
 
 $ARGUMENTS
 

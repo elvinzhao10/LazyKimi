@@ -41,7 +41,8 @@ for (const [label, size, character] of [['large', 700000, 'x'], ['at-boundary', 
     assert.equal(events[0].tool, 'Read');
   });
 }
-const consumers = fs.readdirSync(hooks).filter(name => name.endsWith('.sh') && fs.readFileSync(path.join(hooks, name), 'utf8').includes('bounded-input.bash'));
+const consumers = fs.readdirSync(hooks).filter(name => name.endsWith('.sh') &&
+  (name.startsWith('post-tool-use') || fs.readFileSync(path.join(hooks, name), 'utf8').includes('bounded-input.bash')));
 for (const name of consumers) {
   test(`${name} rejects excess bytes before state changes`, (t) => {
     // Given: a valid oversized event and unchanged active state.

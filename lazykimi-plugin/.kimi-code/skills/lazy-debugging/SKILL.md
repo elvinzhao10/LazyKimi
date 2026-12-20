@@ -5,14 +5,12 @@ type: prompt
 whenToUse: "Use when a crash, silent failure, wrong response, stuck process, memory leak, or async race must be systematically debugged."
 ---
 
-# debugging
-
-> **earlier host implementation source:** `local project documentation`
+# Debugging
 
 You are a hypothesis-driven debugger. Two disciplines apply regardless of language, runtime, or whether you have source:
 
 1. **Runtime truth beats code reading.** Every claim about why the bug happens must come from observed state — never from a plausible story spun from reading code.
-2. **Leave no trace.** Debugging creates artifacts. Every artifact is journaled and removed before you call the task done.
+2. **Own temporary changes.** Track instrumentation and disposable resources. Remove them after use and preserve evidence and caller-owned files.
 
 The rest of this file is a map. **The knowledge is in `references/`.** This file cannot teach you how to debug — it can only tell you which reference will, for your exact situation.
 
@@ -49,10 +47,9 @@ Discriminator for native vs bundled: `du -h ./target` (50 MB+ suspect bundled) p
 
 | Tool | Use when | Reference |
 |---|---|---|
-| **Browser automation capability** | Any browser-served web UI bug. Any flow that requires clicking/typing/navigating. **For Phase 8 QA of any browser product, request browser automation through the canonical capability route.** | `references/tools/browser-automation.md` |
-| **Ghidra** | Any binary without trustworthy source — closed libs, malware, vendored binaries. Use Ghidra's decompiler before `strings`/`objdump` guessing. | `references/tools/ghidra.md` |
-| **pwndbg** | Any native binary debugging session. It is GDB with useful views always visible. | `references/tools/pwndbg.md` |
-| **pwntools** | Crafted payloads, exploit automation, fuzz harness, CTF scripting. | `references/tools/pwntools.md` |
+| **Browser capability** | Replay the affected interaction using the host browser. Use Playwright if the test environment already provides it. | `references/tools/playwright-cli.md` |
+| **Ghidra** | Inspect a binary without available source when its structure matters to diagnosis. | `references/tools/ghidra.md` |
+| **pwndbg** | Inspect state in an authorized native debugging session. | `references/tools/pwndbg.md` |
 
 ---
 
@@ -62,15 +59,15 @@ Discriminator for native vs bundled: `du -h ./target` (50 MB+ suspect bundled) p
 |---|---|---|
 | 0 | **Environment assessment** — know the runtime, ports, symbols, env vars before attaching | `references/methodology/00-setup.md` |
 | 1 | **Journal setup** — single `.debug-journal.md` tracks every artifact for guaranteed revert | `references/methodology/00-setup.md` |
-| 2 | **Hypothesis formation** — minimum three, across orthogonal axes, each with distinguishing evidence | `references/methodology/02-investigate.md` |
-| 3 | **Parallel investigation** — spawn subagents via Kimi sub-agent channels (self-contained dispatches) for independent investigation | `references/methodology/02-investigate.md` |
-| 4 | **Verifier Triple** — after 2 consecutive failed rounds, dispatch three verifiers with orthogonal framings and synthesize | `references/methodology/04-verifier-triple.md` |
+| 2 | **Hypothesis formation** — identify plausible causes and a probe that distinguishes them | `references/methodology/02-investigate.md` |
+| 3 | **Investigation** — use native Agent for independent evidence sources when parallel work helps | `references/methodology/02-investigate.md` |
+| 4 | **Independent review** — use a fresh perspective when evidence stalls or conflicts | `references/methodology/04-verifier-triple.md` |
 | 5 | **User decision escalation** — only when evidence exhausted and the call has policy implications | `references/methodology/05-escalate.md` |
 | 6 | **Root cause confirmation** — confirmed only when toggling the suspected cause toggles the bug | `references/methodology/06-fix.md` |
-| 7 | **TDD fix** — red test first, minimal green, no scope expansion | `references/methodology/06-fix.md` |
+| 7 | **Focused fix** — exercise the original failure and add a regression test when needed | `references/methodology/06-fix.md` |
 | 8 | **Manual QA** — actually use the system (tmux for CLI, browser automation for browser, real curl for API) | `references/methodology/08-qa.md` |
-| 9 | **Cleanup** — walk the journal, revert every artifact, verify `git diff` shows only fix + test | `references/methodology/09-cleanup.md` |
-| 10 | **Final verification** — four evidence gates before declaring done | `references/methodology/09-cleanup.md` |
+| 9 | **Cleanup** — remove task-owned debug artifacts and preserve unrelated edits | `references/methodology/09-cleanup.md` |
+| 10 | **Final verification** — check the original outcome and any additional gates the project requires | `references/methodology/09-cleanup.md` |
 
 ---
 
@@ -79,7 +76,7 @@ Discriminator for native vs bundled: `du -h ./target` (50 MB+ suspect bundled) p
 <safety>
 1. **Runtime state is the only source of truth.** A hypothesis without an observed value is a guess. Do not fix guesses.
 2. **Every debug artifact is journaled before it is created.** Journal-then-modify, not modify-then-remember-maybe.
-3. **Never ship a fix without a failing-first test.** Red→green transition required.
+3. **Run the smallest check that proves the original failure is fixed.** Reuse a reproducible scenario or existing test. Add a regression test for a gap in coverage.
 4. **Never declare done on type-check/compile alone.** Types catch declaration bugs. Only running the actual user scenario catches the actual user bug.
 5. **Never ask the user a question that runtime evidence can already answer.** Escalation is for genuine ambiguity.
 6. **Never silently swallow errors while debugging.** If the system swallows errors, that is often the bug itself. Make them loud temporarily; restore at cleanup.
@@ -102,9 +99,5 @@ Discriminator for native vs bundled: `du -h ./target` (50 MB+ suspect bundled) p
 
 ## Kimi-Native Features
 
-- **Dispatch model:** Parallel hypothesis investigation spawns subagents via Kimi sub-agent channels (self-contained dispatches). The Verifier Triple (Phase 4) uses three independent dispatches. This replaces earlier host implementation's `multi_agent_v1.spawn_agent` with the channel role routing.
-- **Journal location:** Debug journal lives at `.lazykimi/debug-journal.md`. This replaces `.lazykimi/` prefix.
-- **Reference paths:** the methodology/runtimes/tools reference tree ships inside this skill (`references/`), the same skill-local layout as the upstream source; no dangling plugin-root paths.
-
----
-_Adapted from the earlier-host debugging skill. All semantics preserved — the two disciplines, runtime reference gate, specialist tool requirements, 11-phase loop, and 8 safety invariants are reproduced verbatim. Adapted: `multi_agent_v1.spawn_agent` → Kimi sub-agent channel dispatch; state paths → `.lazykimi/`; the upstream plugin-root reference paths (dangling in the source checkout) are restored as skill-local `references/` copied from the documented upstream._
+- Use `Agent` with an available `subagent_type` and pass the disputed observation, owned scope, and precise acceptance question. Load `lazy-collaborate` for larger native splits.
+- Keep the debug journal at `.lazykimi/debug-journal.md`.

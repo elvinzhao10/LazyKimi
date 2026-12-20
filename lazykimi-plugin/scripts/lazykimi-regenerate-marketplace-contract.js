@@ -41,12 +41,10 @@ const countFiles = (relative, filter) => fs.readdirSync(path.join(pluginRoot, re
 contract.payload.counts.commands = countFiles('commands', (n) => n.endsWith('.md'));
 contract.payload.counts.agents = countFiles('agents', (n) => n.endsWith('.md'));
 contract.payload.counts.hook_events = countFiles('hooks', (n) => n.endsWith('.sh'));
-// Declared MCP servers come from the canonical manifest declaration. mcp/ may
-// also ship optional env-gated wrappers (codegraph) that are NOT declared
-// servers and stay out of both registration surfaces — counting directories
-// would over-report them, so count kimi.plugin.json mcpServers instead.
-const manifest = JSON.parse(fs.readFileSync(path.join(pluginRoot, 'kimi.plugin.json'), 'utf8'));
-contract.payload.counts.mcp_servers = Object.keys(manifest.mcpServers || {}).length;
+// Count the project MCP declarations. mcp/ also contains optional wrappers.
+const projectMcp = JSON.parse(fs.readFileSync(path.join(pluginRoot, '.kimi-code', 'mcp.json'), 'utf8'));
+contract.payload.counts.mcp_servers = Object.keys(projectMcp.mcpServers).length;
+contract.routes['project-init-route'].mcp_servers = contract.payload.counts.mcp_servers;
 
 const serialized = `${JSON.stringify(contract, null, 2)}\n`;
 fs.writeFileSync(contractPath, serialized);

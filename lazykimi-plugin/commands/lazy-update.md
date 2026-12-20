@@ -51,8 +51,10 @@ Triggers: `update LazyKimi`, `upgrade the plugin`, `refresh the install`.
       session.
    3. Project route: re-run `lazykimi init` in the project (idempotent
       re-rewrite of assets and the `__KIMI_PLUGIN_ROOT__` MCP paths) and
-      re-run `scripts/install-hooks.sh` if hook entries changed. Source
-      edits are not hot reload — a fresh session must load the new assets.
+      re-run `scripts/install-hooks.sh` if hook entries changed. Kimi Code CLI
+      2.10.0 watches `config.toml` hook rules when file watching is enabled.
+      Use `/reload` when watching is disabled. Open a fresh session for
+      changed plugin assets or MCP configuration.
 6. **Re-verify the package.** From the repository root run
    `bash lazykimi-plugin/scripts/lazykimi-load-check.sh` (expect
    `PACKAGE_READINESS=full`) and `bash lazykimi-plugin/scripts/lazykimi-plugin-doctor.sh`

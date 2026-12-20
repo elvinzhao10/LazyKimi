@@ -74,12 +74,12 @@ Goal: <one-sentence user request>
 ## Failed hypothesis round counter
 - Round 1: <result>
 - Round 2: <result>
-<!-- At 2 consecutive failures, invoke Verifier Triple (see 04-verifier-triple.md). -->
+<!-- If evidence stalls, pick a distinguishing check or request an independent review. -->
 
 ## Artifacts to revert
 <!-- Every temp edit, tmux session, fixture, env override, saved debugger session goes here
      BEFORE it is created. The rule is journal-then-modify. -->
-- [ ] `src/foo.py` — added `breakpoint()` on 2 lines. Revert: `git checkout src/foo.py`
+- [ ] `src/foo.py` — added `breakpoint()` on 2 lines. Remove only the inserted lines
 - [ ] tmux session `debug-server`. Kill: `tmux kill-session -t debug-server`
 - [ ] `/tmp/debug-payload.json`. Remove: `rm /tmp/debug-payload.json`
 - [ ] env var in current shell: `FOO_BASE_URL=...`. Unset when done.
@@ -88,8 +88,8 @@ Goal: <one-sentence user request>
 ## Findings
 <!-- Append observed values here with timestamp. Verbatim only, no paraphrasing. -->
 
-## Verifier Triple (if invoked)
-<!-- One subsection per verifier round, with the synthesized new hypothesis set. -->
+## Independent review (if needed)
+<!-- Record the open question, new evidence, and proposed check. -->
 
 ## Final fix
 <!-- File paths + test path. Filled during Phase 7. -->
@@ -103,6 +103,6 @@ If you catch yourself about to run a command that creates a file, opens a port, 
 
 ### Why a single journal (not scattered TODO comments)
 
-- One `git checkout`, one `rm`, one `tmux kill-session` list — simple Phase 9 walk.
+- One list of task-owned edits and resources — simple Phase 9 walk.
 - Survives interruptions. If you get pulled away mid-session, the next agent (or you later) can continue or revert without guessing.
 - Prevents the most common failure: leaving `console.log`/`print()`/`dbg!` scattered across the tree.
