@@ -6,7 +6,7 @@ import { isPluginSourceRoot } from '../lib/paths';
 import { validateMcpServers, REQUIRED_MCP_SERVERS, EXPECTED_MCP_TOOLS } from '../lib/mcp-validation';
 import { EXPECTED_SKILLS, EXPECTED_AGENTS, EXPECTED_HOOKS } from '../lib/release-inventory';
 
-const PLUGIN_VERSION = '2.0.0';
+const PLUGIN_VERSION = '2.0.1';
 const EXPECTED_MCP_TOOL_COUNT = EXPECTED_MCP_TOOLS;
 
 export type CheckStatus = 'PASS' | 'FAIL' | 'WARN';

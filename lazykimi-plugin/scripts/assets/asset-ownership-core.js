@@ -82,7 +82,7 @@ function collectEntries(sourceRoot, manifest) {
   const entries = [];
   const destinations = new Set();
   const walk = (absolute, relative, rule) => {
-    for (const item of fs.readdirSync(absolute, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const item of fs.readdirSync(absolute, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
       const source = path.join(absolute, item.name);
       const child = relative ? `${relative}/${item.name}` : item.name;
       const stat = fs.lstatSync(source);
@@ -112,7 +112,7 @@ function collectEntries(sourceRoot, manifest) {
     if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error(`source asset root is linked or not a directory: ${source}`);
     walk(absolute, '', rule);
   }
-  return entries.sort((left, right) => left.path.localeCompare(right.path));
+  return entries.sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
 }
 
 function same(left, right) {

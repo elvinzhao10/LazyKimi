@@ -4,7 +4,7 @@ import { getPluginKimiCodeDir, getPluginAgentsDir, getPluginHooksDir, getPluginR
 import { readJson, isObject } from '../lib/json';
 import { EXPECTED_SKILLS, EXPECTED_AGENTS, EXPECTED_HOOKS, EXPECTED_MCP } from '../lib/release-inventory';
 
-const PLUGIN_VERSION = '2.0.0';
+const PLUGIN_VERSION = '2.0.1';
 
 function countPluginSkills(): number {
   const skillsDir = path.join(getPluginKimiCodeDir(), 'skills');

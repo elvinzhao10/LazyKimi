@@ -1,8 +1,14 @@
-# LazyKimi v2.0.0
+# LazyKimi v2.0.1
 
 [2.0 professional-work evaluation](docs/reference/evaluation-2.0.0.md) covers the post-release matched hosted benchmark and iterative delivery results.
 
 LazySeries 2.0.0 unifies the family around native agent workflows and an interactive project workspace. The installation guide describes both the versioned release and checksummed local archive routes.
+
+## Patch fixes
+
+- Rebuild the canonical marketplace payload inventory and digest after the package changes.
+- Sort asset ownership entries by ordinal path to keep release generation deterministic.
+- Preserve the cross-host evaluation attribution in the naming guard.
 
 ## Why this major release
 

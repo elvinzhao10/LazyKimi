@@ -1,5 +1,9 @@
 # LazyKimi Plugin Changelog
 
+## [2.0.1] — Patch release
+
+- Repair marketplace contract digests, release inventory ordering and the cross-host naming guard.
+
 ## [2.0.0] — Release candidate
 
 - Visual project workspace for engineering, research and operations.

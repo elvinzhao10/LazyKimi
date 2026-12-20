@@ -65,11 +65,14 @@ jobs:
         run: |
           release_commit="$(git rev-parse "${RELEASE_TAG}^{commit}")"
           bash scripts/build-release-archive.sh "$release_commit" "lazykimi-${RELEASE_TAG}.tar.gz"
+          shasum -a 256 "lazykimi-${RELEASE_TAG}.tar.gz" > SHA256SUMS
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: release-package-${{ env.RELEASE_TAG }}
-          path: lazykimi-${{ env.RELEASE_TAG }}.tar.gz
+          path: |
+            lazykimi-${{ env.RELEASE_TAG }}.tar.gz
+            SHA256SUMS
           if-no-files-found: error
 
   verify-lifecycle:
@@ -130,15 +133,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           asset_name="lazykimi-${RELEASE_TAG}.tar.gz"
+          shasum -a 256 -c SHA256SUMS
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$asset_name"; then
+            assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+            if grep -Fxq "$asset_name" <<<"$assets"; then
               echo "Release $RELEASE_TAG already contains $asset_name; leaving it unchanged."
+              if ! grep -Fxq SHA256SUMS <<<"$assets"; then
+                published="$(mktemp -d)"
+                trap 'rm -rf -- "$published"' EXIT
+                gh release download "$RELEASE_TAG" --pattern "$asset_name" --dir "$published"
+                (cd "$published" && shasum -a 256 "$asset_name" > SHA256SUMS)
+                gh release upload "$RELEASE_TAG" "$published/SHA256SUMS"
+              fi
             else
-              gh release upload "$RELEASE_TAG" "$asset_name"
+              if grep -Fxq SHA256SUMS <<<"$assets"; then
+                published="$(mktemp -d)"
+                trap 'rm -rf -- "$published"' EXIT
+                gh release download "$RELEASE_TAG" --pattern SHA256SUMS --dir "$published"
+                cmp SHA256SUMS "$published/SHA256SUMS"
+                gh release upload "$RELEASE_TAG" "$asset_name"
+              else
+                gh release upload "$RELEASE_TAG" "$asset_name" SHA256SUMS
+              fi
             fi
           else
-            gh release create "$RELEASE_TAG" "$asset_name" \
+            gh release create "$RELEASE_TAG" "$asset_name" SHA256SUMS \
               --verify-tag \
               --notes-file RELEASE_NOTES.md \
               --title "LazyKimi $RELEASE_TAG"

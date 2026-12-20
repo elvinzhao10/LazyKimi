@@ -1,6 +1,6 @@
 # Package delivery
 
-## 2.0.0 installation and upgrade checklist
+## 2.0.1 installation and upgrade checklist
 
 [Host versions and observed compatibility](reference/host-status-2.0.0.md).
 
@@ -12,7 +12,7 @@
 
 ### Install the versioned archive
 
-The [v2.0.0 release page](https://github.com/elvinzhao10/LazyKimi/releases/tag/v2.0.0) provides immutable assets once published. Download `lazykimi-v2.0.0.tar.gz` and `SHA256SUMS` from that release. Verify the archive entry in `SHA256SUMS` before extracting or installing. The commands below use the local host installation path; keep the extracted directory or package prefix while referenced. Use a disposable workspace/profile for initial acceptance. The durable GitHub-pinned lifecycle is described separately below.
+The [v2.0.1 release page](https://github.com/elvinzhao10/LazyKimi/releases/tag/v2.0.1) provides immutable assets once published. Download `lazykimi-v2.0.1.tar.gz` and `SHA256SUMS` from that release. Verify the archive entry in `SHA256SUMS` before extracting or installing. The commands below use the local host installation path; keep the extracted directory or package prefix while referenced. Use a disposable workspace/profile for initial acceptance. The durable GitHub-pinned lifecycle is described separately below.
 
 Extract the verified source archive into a retained directory. Native full-plugin installation uses the plugin manifest directly. To use the optional TypeScript CLI and export a dashboard-only connector, build it from the extracted source first:
 
@@ -77,11 +77,11 @@ revision before promotion; preserve the existing installation if that source
 is unavailable or fails integrity checks.
 
 For the durable lifecycle, use Node 24 (recommended), 22, or 20 for core
-compatibility, plus Git and Python 3.10+. After the official 2.0.0 tag is published, select and verify that release explicitly:
+compatibility, plus Git and Python 3.10+. After the official 2.0.1 tag is published, select and verify that release explicitly:
 
 ```bash
 node lazykimi-plugin/scripts/lazykimi-lifecycle.js onboard \
-  --source https://github.com/elvinzhao10/LazyKimi/tree/v2.0.0 \
+  --source https://github.com/elvinzhao10/LazyKimi/tree/v2.0.1 \
   --install-root <absolute-install-root> --project <absolute-project> --json
 ```
 

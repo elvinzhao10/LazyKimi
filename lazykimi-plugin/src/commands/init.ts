@@ -7,7 +7,7 @@ import type { Receipt } from '../lib/receipt';
 import { DEFAULT_MCP_MODE, MCP_MODES, readMcpTemplate } from '../lib/mcp-validation';
 import { EXPECTED_SKILLS, EXPECTED_AGENTS, EXPECTED_HOOKS, EXPECTED_MCP } from '../lib/release-inventory';
 
-const PLUGIN_VERSION = '2.0.0';
+const PLUGIN_VERSION = '2.0.1';
 
 interface InitOptions {
   readonly dryRun: boolean;
