@@ -1,5 +1,7 @@
 # LazyKimi verification evidence
 
+[2.0 professional-work evaluation](docs/reference/evaluation-2.0.0.md) covers the post-release matched hosted benchmark and iterative delivery results.
+
 This document records public, present-tense evidence for the LazyKimi package
 (v1.3.3, family parity with LazyZCode v1.3.3). It is not evidence that a
 specific Kimi Code CLI or Kimi Work session has loaded a plugin. Verification
