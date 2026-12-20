@@ -60,7 +60,7 @@ Replace the illustrative identifiers and authority with the exact values from th
 
 ## Paired research-to-build benchmark
 
-A native Kimi 2.10.0 session using GPT-5.4 through Magpie researched the same eight-site synthetic inputs as a general session, produced a functioning offline venue calculator, corrected its allocation when the brief changed, saved revisions, and produced a handover. Both arms used the same model, inputs, acceptance oracle and host. The general arm chose direct reads; the guided native arm launched three read-only workers.
+A native Kimi 2.10.0 session using GPT-5.4 through Magpie researched the same eight-site synthetic inputs as a general session, produced a functioning offline venue calculator, corrected its allocation when the brief changed, saved revisions, and produced a handover. Both arms used the same model, inputs, acceptance criteria and host. The general arm chose direct reads; the guided native arm launched three read-only workers.
 
 | Metric | General session | Guided native workflow |
 | --- | ---: | ---: |

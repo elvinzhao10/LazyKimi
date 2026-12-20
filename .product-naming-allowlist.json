@@ -323,13 +323,6 @@
       "reason": "Lineage text names the sibling packages this port derives from."
     },
     {
-      "path": "lazykimi-plugin/.kimi-code/AGENTS.md",
-      "text": "lazyzcode",
-      "count": 1,
-      "classification": "source-identity",
-      "reason": "Lineage text names the sibling packages this port derives from."
-    },
-    {
       "path": "lazykimi-plugin/.lazykimi/schemas/README.md",
       "text": "lazyzcode",
       "count": 1,
@@ -456,69 +449,6 @@
       "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
     },
     {
-      "path": "lazykimi-plugin/agents/lazykimi-context-miner.md",
-      "text": ".lazyzcode",
-      "count": 1,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-context-miner.md",
-      "text": "lazyzcode",
-      "count": 3,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-context-miner.md",
-      "text": "zcode",
-      "count": 2,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-explorer.md",
-      "text": ".lazyzcode",
-      "count": 1,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-explorer.md",
-      "text": "lazyzcode",
-      "count": 3,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-explorer.md",
-      "text": "zcode",
-      "count": 2,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-gate-reviewer.md",
-      "text": ".lazyzcode",
-      "count": 1,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-gate-reviewer.md",
-      "text": "lazyzcode",
-      "count": 3,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-gate-reviewer.md",
-      "text": "zcode",
-      "count": 2,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
       "path": "lazykimi-plugin/agents/lazykimi-librarian.md",
       "text": ".lazyzcode",
       "count": 1,
@@ -561,27 +491,6 @@
       "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
     },
     {
-      "path": "lazykimi-plugin/agents/lazykimi-orchestrator.md",
-      "text": ".lazyzcode",
-      "count": 1,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-orchestrator.md",
-      "text": "lazyzcode",
-      "count": 3,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-orchestrator.md",
-      "text": "zcode",
-      "count": 2,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
       "path": "lazykimi-plugin/agents/lazykimi-planner.md",
       "text": ".lazyzcode",
       "count": 1,
@@ -597,27 +506,6 @@
     },
     {
       "path": "lazykimi-plugin/agents/lazykimi-planner.md",
-      "text": "zcode",
-      "count": 2,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-reviewer.md",
-      "text": ".lazyzcode",
-      "count": 1,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-reviewer.md",
-      "text": "lazyzcode",
-      "count": 3,
-      "classification": "attribution",
-      "reason": "Maps-to-Kimi lineage header credits the lazyzcode agent this role was ported from."
-    },
-    {
-      "path": "lazykimi-plugin/agents/lazykimi-reviewer.md",
       "text": "zcode",
       "count": 2,
       "classification": "attribution",
@@ -1408,13 +1296,6 @@
       "reason": "Lineage text names the sibling packages this port derives from."
     },
     {
-      "path": "lazykimi-plugin/rules/lazykimi.md",
-      "text": "oracle",
-      "count": 2,
-      "classification": "source-identity",
-      "reason": "Lineage text names the sibling packages this port derives from."
-    },
-    {
       "path": "lazykimi-plugin/scripts/efficiency-baseline-contract.js",
       "text": "lazytrae",
       "count": 2,
@@ -1537,13 +1418,6 @@
       "path": "lazykimi-plugin/scripts/lazykimi-verify.sh",
       "text": "lazyzcode",
       "count": 2,
-      "classification": "source-identity",
-      "reason": "Family parity/test surface names the sibling checkouts or legacy env/state identifiers it explicitly compares against or normalizes."
-    },
-    {
-      "path": "lazykimi-plugin/scripts/lifecycle/marketplace-routes.js",
-      "text": "zcode",
-      "count": 1,
       "classification": "source-identity",
       "reason": "Family parity/test surface names the sibling checkouts or legacy env/state identifiers it explicitly compares against or normalizes."
     },
@@ -1704,7 +1578,7 @@
     {
       "path": "lazykimi-plugin/tests/marketplace-route-contract.test.js",
       "text": "zcode",
-      "count": 2,
+      "count": 1,
       "classification": "source-identity",
       "reason": "Family parity/test surface names the sibling checkouts or legacy env/state identifiers it explicitly compares against or normalizes."
     },
@@ -2323,6 +2197,41 @@
       "count": 1,
       "classification": "source-identity",
       "reason": "Foreign-runtime refusal matrix names the sibling store namespace as adversarial test data; the owning .lazykimi store must never mutate."
+    },
+    {
+      "path": "lazykimi-plugin/tests/v003-compact-recovery-regression.sh",
+      "text": "lazyzcode",
+      "count": 1,
+      "classification": "stable-machine-id",
+      "reason": "Cross-host regression fixture deliberately exercises the sibling plugin and legacy host environment key."
+    },
+    {
+      "path": "lazykimi-plugin/tests/v003-compact-recovery-regression.sh",
+      "text": "claude_plugin_root",
+      "count": 1,
+      "classification": "stable-machine-id",
+      "reason": "Cross-host regression fixture deliberately exercises the sibling plugin and legacy host environment key."
+    },
+    {
+      "path": "lazykimi-plugin/tooling/lazykimi_policy_config.py",
+      "text": "lazybuddy",
+      "count": 1,
+      "classification": "stable-machine-id",
+      "reason": "Keychain policy explicitly accepts known family namespace identifiers."
+    },
+    {
+      "path": "lazykimi-plugin/tooling/lazykimi_policy_config.py",
+      "text": "lazyqoder",
+      "count": 1,
+      "classification": "stable-machine-id",
+      "reason": "Keychain policy explicitly accepts known family namespace identifiers."
+    },
+    {
+      "path": "lazykimi-plugin/tooling/lazykimi_policy_config.py",
+      "text": "lazyzcode",
+      "count": 1,
+      "classification": "stable-machine-id",
+      "reason": "Keychain policy explicitly accepts known family namespace identifiers."
     }
   ],
   "stableIdentityFiles": [

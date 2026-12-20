@@ -120,8 +120,17 @@ expect_stdout "UserPromptSubmit (plain)" "user-prompt-submit.sh" "UserPromptSubm
 #     (selection-only until the kimi host is observed, per v1.3.4).
 ACTION_PAYLOAD='{"session_id":"'"$SESSION_ID"'","cwd":"'"$CWD"'","hook_event_name":"UserPromptSubmit","prompt":"please review the current change set"}'
 out=$(printf '%s' "$ACTION_PAYLOAD" | run_hook bash "$HOOKS_DIR/user-prompt-submit.sh" 2>/dev/null); status=$?
-if [ "$status" -eq 0 ] && printf '%s' "$out" | grep -Eq 'additionalContext.*Adaptive intake directive' \
-    && printf '%s' "$out" | grep -Eq 'selection-only'; then
+if [ "$status" -eq 0 ] && printf '%s' "$out" | python3 -c '
+import json, sys
+context = json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]
+directive = json.loads(context.split("Adaptive intake directive: ", 1)[1])
+assert directive["hostReadiness"] == "pending"
+assert directive["hostHookSupport"] == "unavailable"
+assert directive["entryRoute"] == "explicit-start-work"
+assert directive["dispatched"] != "presented-to-host"
+if "runtime" in directive:
+    assert directive["runtime"]["route"] == "selection-only"
+'; then
     report "UserPromptSubmit (adaptive directive)" pass "action prompt produced a selection-only directive (exit 0)"
 else
     report "UserPromptSubmit (adaptive directive)" fail "expected a selection-only adaptive directive, got: ${out:0:120}"

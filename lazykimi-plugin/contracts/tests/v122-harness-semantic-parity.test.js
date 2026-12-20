@@ -66,7 +66,12 @@ test('v1.2.3 public adaptive adapter selects behavior without fixture projection
   });
   // Then: the public decisions select the smallest sufficient existing workflows.
   assert.equal(simple.decision.mode, 'direct');
-  assert.deepEqual(simple.selection.workflowSurfaces, []);
+  assert.equal(simple.decision.explicitWorkflow, null);
+  assert.equal(simple.hostReadiness, 'pending');
+  assert.equal(simple.entryRoute, 'explicit-start-work');
+  // The lightweight direct advisory omits selection and runtime payloads.
+  assert.equal(simple.selection, undefined);
+  assert.equal(simple.runtime, undefined);
   assert.equal(complex.decision.mode, 'assisted');
   assert.deepEqual(complex.selection.workflowSurfaces, ['lazy-start-work']);
 });

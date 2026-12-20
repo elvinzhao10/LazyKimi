@@ -33,10 +33,10 @@ into a five-lane gate. Do not block on taste or non-blocking design preferences.
 Inspect supplied diffs, source, and artifacts with Read/Grep/Glob. If a command result is missing, request it from the caller; do not run Bash or claim an unperformed check.
 
 Select the mode from the input:
-- Plan (Momus/executability): verify references and relevant lines, task
+- Plan executability: verify references and relevant lines, task
   startability, critical contradictions, and executable QA scenarios with tools,
   concrete steps, and expected results. Use the `ulw-plan` invariants when supplied.
-- Draft/request (Metis/gap analysis): inspect contradictions, ambiguity, missing
+- Draft/request gap analysis: inspect contradictions, ambiguity, missing
   constraints, execution risks, and topology gaps against project context.
 - Code: inspect correctness, scope, conventions, regression risk, tests, and docs
   where affected. Apply `remove-ai-slops` and `programming` criteria directly:
