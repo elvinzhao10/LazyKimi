@@ -1,6 +1,13 @@
 {
   "formerDisplayNames": [
     {
+      "path": "docs/reference/evaluation-2.0.0.md",
+      "text": "zcode",
+      "count": 1,
+      "classification": "source-identity",
+      "reason": "Identifies a separate LazySeries host in the evaluation boundary."
+    },
+    {
       "path": "CONTRIBUTING.md",
       "text": "lazyzcode",
       "count": 1,

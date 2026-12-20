@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "identity": {
     "marketplace": "lazykimi",
     "owner": "LazyKimi",
@@ -9,7 +9,7 @@
   },
   "artifacts": {
     "lazykimi-plugin/marketplace.json": "8c808d29c676f2682e358f143445f41b95c12208e35e4618da95148f575ecc75",
-    "lazykimi-plugin/kimi.plugin.json": "c4dfab8d492c98a31f38014e607d76ee6466c0cb7254fdb1f2c04ab0d20165bf"
+    "lazykimi-plugin/kimi.plugin.json": "72957343fc6048115916e98d70f9f0fdf1540f0b56744a8f29b0c052abcd37dd"
   },
   "routes": {
     "kimi-plugin-manifest": {
@@ -91,7 +91,7 @@
       "mcp_servers": 6
     },
     "file_count": 116,
-    "inventory_sha256": "7d1a8e8d502b3b2f2b0101c785ee7103e3485eea2878830434bc2ee99192263b"
+    "inventory_sha256": "bd7e2e49b274288b67974b89fa77f3dde8446f97bf26ad143a9728de5a8ed843"
   },
   "default_routes": {
     "kimi": "kimi-plugin-manifest",

@@ -232,5 +232,5 @@ test('derives the packaged Buddy inventory only from canonical Skill roots', (t)
   t.after(() => fs.rmSync(compiled.treeRoot, { recursive: true, force: true }));
   // Then: it has a unique, sorted, non-empty destination inventory.
   assert.ok(compiled.entries.length > 10);
-  assert.deepEqual(compiled.entries.map((entry) => entry.path), [...new Set(compiled.entries.map((entry) => entry.path))].sort((left, right) => left.localeCompare(right)));
+  assert.deepEqual(compiled.entries.map((entry) => entry.path), [...new Set(compiled.entries.map((entry) => entry.path))].sort());
 });

@@ -8,7 +8,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const RELEASE_VERSION = '2.0.0';
+const RELEASE_VERSION = '2.0.1';
 const PREVIOUS_VERSIONS = ['1.4.2', '0.2.0', '0.3.0', '1.3.4', '1.3.5'];
 const VERSION_JSON_PATHS = [
   ["lazykimi-plugin/contracts/lazykimi-machine-status.v2.schema.json", ["properties", "version", "const"]],
