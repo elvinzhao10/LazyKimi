@@ -94,15 +94,19 @@ for (const sandboxed of [false, true]) {
       }
       const receiptPath = join(dirname(live.credential_file), 'receipt.json');
       const original = await readFile(receiptPath, 'utf8');
-      const receipt = JSON.parse(original);
-      receipt.identity.started = 'unrelated-process-start';
-      receipt.signature = sign(await readFile(live.credential_file, 'utf8'), receipt.identity);
-      await writeFile(receiptPath, JSON.stringify(receipt));
       try {
-        const refused = await call('stop');
-        assert.equal(refused.code, 65);
-        assert.equal(JSON.parse(refused.stderr).code, 'IDENTITY_MISMATCH');
-        assert.equal(await started(live.identity.pid), live.identity.started);
+        for (const patch of [{ started: 'unrelated-process-start' }, { pid: 99999999 }]) {
+          const receipt = JSON.parse(original);
+          Object.assign(receipt.identity, patch);
+          receipt.signature = sign(await readFile(live.credential_file, 'utf8'), receipt.identity);
+          const forged = JSON.stringify(receipt);
+          await writeFile(receiptPath, forged);
+          const refused = await call('stop');
+          assert.equal(refused.code, 65);
+          assert.equal(JSON.parse(refused.stderr).code, 'IDENTITY_MISMATCH');
+          assert.equal(await readFile(receiptPath, 'utf8'), forged);
+          assert.equal(await started(live.identity.pid), live.identity.started);
+        }
       } finally { await writeFile(receiptPath, original); }
       const stopped = await call('stop');
       // Then: only the authenticated matching process exits and the receipt is absent.
