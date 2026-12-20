@@ -14,10 +14,13 @@
 
 The [v2.0.0 release page](https://github.com/elvinzhao10/LazyKimi/releases/tag/v2.0.0) provides immutable assets once published. Download `lazykimi-v2.0.0.tar.gz` and `SHA256SUMS` from that release. Verify the archive entry in `SHA256SUMS` before extracting or installing. The commands below use the local host installation path; keep the extracted directory or package prefix while referenced. Use a disposable workspace/profile for initial acceptance. The durable GitHub-pinned lifecycle is described separately below.
 
-Extract the verified archive into a retained directory. For a dashboard-only trial, export the native project connector using the packaged CLI and a compatible Python interpreter:
+Extract the verified source archive into a retained directory. Native full-plugin installation uses the plugin manifest directly. To use the optional TypeScript CLI and export a dashboard-only connector, build it from the extracted source first:
 
 ```sh
-LAZYKIMI_PYTHON="/absolute/path/to/python3.12" node "/absolute/path/to/extracted-release/lazykimi-plugin/dist/index.js" mcp --dashboard-only --project-root "/absolute/path/to/project"
+cd "/absolute/path/to/extracted-release/lazykimi-plugin"
+npm ci --ignore-scripts
+npm run build
+LAZYKIMI_PYTHON="/absolute/path/to/python3.12" node dist/index.js mcp --dashboard-only --project-root "/absolute/path/to/project"
 ```
 
 Merge the returned entry into the project's `.kimi-code/mcp.json`. This export passed against the 2.0.0 candidate. For full plugin setup, the documented native interactive route is `/plugins install <absolute-plugin-directory>` in Kimi Code. The local 2.0.0 plugin also installed and appeared enabled in the isolated native CLI. Confirm full activation in your own fresh workspace.
